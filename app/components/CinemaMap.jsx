@@ -1,10 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { MapPin, RefreshCw } from "lucide-react";
+import { useTheme } from "./ThemeToggle";
 import "mapbox-gl/dist/mapbox-gl.css";
 
 export default function CinemaMap({ cinema }) {
     const container = useRef(null);
+    const mapRef = useRef(null);
+    const { isLight } = useTheme();
+    const isLightRef = useRef(isLight);
+    isLightRef.current = isLight;
     const [status, setStatus] = useState("waiting");
     const [attempt, setAttempt] = useState(0);
     const token = cinema?.mapboxToken;
@@ -32,13 +37,14 @@ export default function CinemaMap({ cinema }) {
                 map = new Map({
                     container: host,
                     accessToken: token,
-                    style: "mapbox://styles/mapbox/dark-v11",
+                    style: isLightRef.current ? "mapbox://styles/mapbox/light-v11" : "mapbox://styles/mapbox/dark-v11",
                     center: [longitude, latitude],
                     zoom: 15,
                     scrollZoom: false,
                     cooperativeGestures: true,
                     attributionControl: true,
                 });
+                mapRef.current = map;
                 map.addControl(new NavigationControl({ showCompass: false }), "top-right");
                 new Marker({ color: "#ff674d" }).setLngLat([longitude, latitude]).addTo(map);
                 map.getCanvas().setAttribute("aria-label", `Bản đồ vị trí rạp ${name}`);
@@ -57,10 +63,17 @@ export default function CinemaMap({ cinema }) {
             observer.disconnect();
             resize?.disconnect();
             clearTimeout(timeout);
+            mapRef.current = null;
             map?.remove();
             host.replaceChildren();
         };
     }, [configured, token, longitude, latitude, name, attempt]);
+
+    useEffect(() => {
+        if (status === "ready" && mapRef.current) {
+            mapRef.current.setStyle(isLight ? "mapbox://styles/mapbox/light-v11" : "mapbox://styles/mapbox/dark-v11");
+        }
+    }, [isLight, status]);
 
     return <div className="cv-cinema-map">
         <div ref={container} className="cv-cinema-map-canvas" />

@@ -10,7 +10,7 @@ export const metadata = {
 };
 export default function RootLayout({ children, }) {
     return (<html lang="vi" data-theme="dark" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: `try{document.documentElement.dataset.theme=localStorage.getItem("cinestar-theme")==="light"?"light":"dark"}catch{}` }}/></head>
+      <head><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("cinestar-theme")==="light"?"light":"dark";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}catch{}` }}/></head>
       <body className="antialiased">{children}</body>
     </html>);
 }
