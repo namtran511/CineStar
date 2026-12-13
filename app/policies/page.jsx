@@ -1,9 +1,10 @@
+import Link from "next/link";
 import './policies.css';
 export const metadata = { title: 'Điều khoản và chính sách · CineStar' };
 
 export default function Policies() {
   return <main className="policy-page">
-    <a href="/">← Về CineStar</a>
+    <Link href="/">← Về CineStar</Link>
     <header className="policy-intro">
       <p>THÔNG TIN DÀNH CHO KHÁCH HÀNG</p>
       <h1>Điều khoản và chính sách CineStar</h1>
@@ -45,7 +46,8 @@ export default function Policies() {
       <h3>3.3. Ai được hủy và hạn chót</h3>
       <ul><li>Khách đăng nhập chỉ được tự hủy đơn của chính mình khi vé còn hiệu lực, chưa soát và còn ít nhất 60 phút trước giờ chiếu.</li><li>Quản trị viên được hủy đơn còn hiệu lực, chưa soát khi còn ít nhất 30 phút trước giờ chiếu. Khi suất chiếu gặp sự cố, quản trị viên có thể hủy đồng loạt các đơn đã thanh toán, đã soát hoặc đang chờ thanh toán của suất đó trong khi suất chiếu chưa kết thúc. Nhân viên không có quyền hủy đơn.</li><li>Không thể hủy lại đơn đã hủy. Một thao tác hủy áp dụng cho toàn bộ ghế trong đơn; hiện không hỗ trợ hủy riêng từng ghế hoặc tự đổi sang suất chiếu khác.</li></ul>
       <h3>3.4. Vé hoàn nhận được sau khi hủy</h3>
-      <p>Khi hủy thành công, mã vé cũ hết hiệu lực và ghế được mở lại. Tài khoản khách nhận một vé xem phim miễn phí cho mỗi ghế đã hủy, kể cả đơn thanh toán qua SePay, dù thao tác hủy do khách hay quản trị viên thực hiện. Ví dụ, hủy đơn 2 ghế sẽ nhận 2 vé dùng lại. Vé hoàn xuất hiện trong mục Thẻ thành viên và dùng như vé thưởng đổi bằng điểm: mỗi vé miễn phí giá của một ghế ở đơn mới, không bao gồm combo. Có thể dùng nhiều vé thưởng trong cùng một đơn, tối đa bằng số ghế đã chọn và số vé thưởng đang có; không cộng dồn với mã ưu đãi, điểm hoặc ưu đãi sinh nhật.</p>
+      <p>Hủy đơn chưa chuyển tiền chỉ trả ghế và khôi phục quyền lợi đã tạm giữ. Đơn này không phát sinh vé hoàn mới. Khi đã nhận combo, khách liên hệ quầy để được hỗ trợ, không thể tự hủy. Với đơn đã trả tiền tại quầy, thành viên cung cấp email khi mua để nhận vé hoàn trong tài khoản. Khách vãng lai giữ mã đơn gốc để nhận vé thay thế tại quầy. Khi rạp hủy suất vì sự cố, điểm đã tích từ lần soát vé được giữ nguyên.</p>
+      <p>Khi hủy thành công đơn đã thanh toán, mã vé cũ hết hiệu lực và ghế được mở lại. Tài khoản khách nhận một vé xem phim miễn phí cho mỗi ghế đã hủy, kể cả đơn thanh toán qua SePay, dù thao tác hủy do khách hay quản trị viên thực hiện. Ví dụ, hủy đơn 2 ghế sẽ nhận 2 vé dùng lại. Vé hoàn xuất hiện trong mục Thẻ thành viên và dùng như vé thưởng đổi bằng điểm: mỗi vé miễn phí giá của một ghế ở đơn mới, không bao gồm combo. Có thể dùng nhiều vé thưởng trong cùng một đơn, tối đa bằng số ghế đã chọn và số vé thưởng đang có; không cộng dồn với mã ưu đãi, điểm hoặc ưu đãi sinh nhật.</p>
       <p>Nếu đơn cũ đã sử dụng vé thưởng, từng vé đó được khôi phục và được tính trong số vé nhận lại, không cấp thêm vé trùng. Điểm thành viên đã dùng được trả lại; quyền dùng ưu đãi sinh nhật đã áp dụng cho đơn được khôi phục. Các vé hoàn không tự đổi thành tiền mặt hay trừ vào giá combo. Chính sách cấp vé này áp dụng cho các lần hủy thực hiện sau khi tính năng được triển khai, không tự cấp bù cho đơn đã hủy trước đó.</p>
       <h3>3.5. Thanh toán và sự cố</h3>
       <p>Với việc hủy vé theo điều kiện ở mục 3.3, hệ thống hoàn bằng vé miễn phí theo mục 3.4, không hoàn bằng tiền qua ngân hàng, kể cả đơn đã thanh toán qua SePay. Nếu có trường hợp pháp luật yêu cầu hoàn tiền hoặc rạp không cung cấp được dịch vụ đã cam kết, khách liên hệ rạp để được xử lý riêng; việc cấp vé không làm mất quyền theo pháp luật. Các đơn SePay đã được ghi nhận chờ hoàn tiền trước khi chính sách này được áp dụng vẫn được rạp xử lý theo trạng thái đã ghi nhận. Email thông báo sự cố không tự hủy đơn hoặc cấp vé hoàn; quyền lợi chỉ phát sinh khi đơn thực sự chuyển sang trạng thái “Vé đã hủy”.</p>

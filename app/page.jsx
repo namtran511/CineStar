@@ -28,7 +28,7 @@ export default function Home() {
         setData(result);
         setError("");
     }, []);
-    useEffect(() => { refresh().catch(e => setError(e.message)); }, [refresh]);
+    useEffect(() => { const timer=setTimeout(()=>refresh().catch(e=>setError(e.message)),0);return()=>clearTimeout(timer) }, [refresh]);
     useEffect(() => {
         if (!authOpen)
             return;
@@ -77,7 +77,7 @@ export default function Home() {
         return <main className="startup"><Film size={44}/><h1>CineStar<span>.</span></h1>{error ? <><p role="alert">{error}</p><button className="primary" onClick={() => refresh().catch(e => setError(e.message))}>Thử lại</button></> : <p><LoaderCircle className="spin" size={18}/> Đang mở thế giới điện ảnh…</p>}</main>;
     return <>
     {error && <div className="app-error" role="alert">{error}<button aria-label="Đóng thông báo" onClick={() => setError("")}><X size={16}/></button></div>}
-    {manage && data.user && data.user.role !== "user" ? <ManagementApp user={data.user} data={data} onExit={() => setManage(false)} onLogout={logout} onRefresh={refresh}/> : <CustomerApp user={data.user} data={data} onLogin={() => { setAuthError(""); setAuthOpen(true); }} onManage={() => setManage(true)} onLogout={logout} onRefresh={refresh}/>}
+    {manage && data.user && data.user.role !== "user" ? <ManagementApp user={data.user} data={data} onExit={() => setManage(false)} onLogout={logout} onRefresh={refresh}/> : <CustomerApp user={data.user} data={data.user?.role==="admin"?{...data,movies:data.movies.filter(m=>m.ageRating!=="C")}:data} onLogin={() => { setAuthError(""); setAuthOpen(true); }} onManage={() => setManage(true)} onLogout={logout} onRefresh={refresh}/>}
     {authOpen && <div className="auth-overlay" onClick={() => !busy && setAuthOpen(false)}><section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e => e.stopPropagation()}>
       <button className="auth-close" aria-label="Đóng đăng nhập" onClick={() => setAuthOpen(false)} disabled={busy}><X size={22}/></button>
       <div className="auth-symbol"><Film size={30}/></div><p className="auth-eyebrow">YOUR NEXT GREAT STORY</p><h2 id="auth-title">{register ? "Bắt đầu cùng CineStar" : "Chào mừng trở lại"}</h2><p className="auth-subtitle">Một tài khoản. Cả thế giới điện ảnh.</p>

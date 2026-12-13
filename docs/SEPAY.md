@@ -88,7 +88,7 @@ Trong Live, nút Gửi thử trên SePay thường gửi ID giao dịch mẫu b�
 
 ## 5. Đối soát và hoàn tiền
 
-- Admin → Thanh toán SePay hiển thị 100 webhook gần nhất và đơn hủy chờ hoàn tiền. Webhook lưu payload gốc trong DB, không công khai cho khách.
+- Admin → Thanh toán SePay hiển thị 100 webhook mỗi trang, hỗ trợ lọc theo mã và ngày, lưu kết quả đối soát và đơn hủy chờ hoàn tiền. Webhook lưu payload gốc trong DB, không công khai cho khách.
 - `payment_events.transaction_id` duy nhất; nhận lặp không ghi nhận tiền hay gửi email lần nữa. Khi lỗi DB, toàn bộ ghi nhận giao dịch và đơn được rollback để SePay có thể thử lại.
 - Chỉ khớp **một giao dịch tiền vào đúng bằng tổng đơn**. Chuyển thiếu/thừa, chia nhiều lần, sai mã, sai ngân hàng hoặc tài khoản: cần đối soát thủ công.
 - Tiền đến sau khi hết hạn/hủy, hoặc chuyển thêm cho đơn đã trả: lưu để đối soát; không tự lấy lại ghế có thể đã bán cho người khác.

@@ -11,17 +11,28 @@ export default function AdminPayments() {
     const [busy, setBusy] = useState(false);
     const [refund, setRefund] = useState(null);
     const [reason, setReason] = useState("");
+    const [search,setSearch]=useState(""),[offset,setOffset]=useState(0);
     const load = useCallback(async () => {
         setBusy(true);
         try {
-            const response = await fetch("/api/admin/payments", { cache: "no-store" });
+            const response = await fetch("/api/admin/payments?"+search+"&offset="+offset, { cache: "no-store" });
             const body = await response.json();
             if (!response.ok) throw new Error(body.error);
             setData(body); setError("");
         } catch (caught) { setError(caught.message); }
         finally { setBusy(false); }
-    }, []);
-    useEffect(() => { void load(); }, [load]);
+    }, [search,offset]);
+    useEffect(()=>{const timer=setTimeout(load,0);return()=>clearTimeout(timer)},[load]);
+    async function reconcile(id){
+        const reason=window.prompt("Nhập kết quả đối soát và mã chứng từ (ít nhất 10 ký tự). Thao tác chỉ lưu kết quả, không chuyển tiền.");
+        if(!reason)return;
+        setBusy(true);
+        try{
+            const r=await fetch("/api/admin/payments",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"resolve",id,reason})});
+            if(!r.ok)throw new Error((await r.json()).error);
+            await load();
+        }catch(e){setError(e.message)}finally{setBusy(false)}
+    }
     async function recordRefund(event) {
         event.preventDefault();
         setBusy(true);
@@ -43,8 +54,11 @@ export default function AdminPayments() {
                 {data.refunds.length ? <div className="mg-table-wrap"><table className="mg-table"><thead><tr><th>Mã đơn</th><th>Số tiền</th><th>Xử lý</th></tr></thead><tbody>{data.refunds.map(item => <tr key={item.id}><td>{item.code}</td><td>{money(item.total)}</td><td><button className="mg-small-button" disabled={busy} onClick={() => { setRefund(item); setReason(""); }}>Ghi nhận đã hoàn tiền</button></td></tr>)}</tbody></table></div> : <p>Không có đơn chờ hoàn tiền.</p>}
                 {refund && <form onSubmit={recordRefund}><h3>Ghi nhận hoàn tiền {refund.code} · {money(refund.total)}</h3><label className="mg-field"><span>Thông tin giao dịch hoàn tiền đã thực hiện</span><textarea required minLength={10} maxLength={500} value={reason} onChange={event => setReason(event.target.value)} placeholder="Ngân hàng, mã giao dịch, thời gian hoàn tiền…"/></label><button className="mg-primary" disabled={busy}>Lưu xác nhận</button><button type="button" className="mg-small-button" disabled={busy} onClick={() => setRefund(null)}>Đóng</button></form>}
             </section>
-            <section className="mg-card"><div className="mg-card-title"><h2>100 giao dịch webhook gần nhất</h2></div><p>Tiền sai số tiền, sai mã, chuyển thêm hoặc đến sau hạn cần đối soát trước khi xử lý với khách.</p>
-                <div className="mg-table-wrap"><table className="mg-table"><thead><tr><th>SePay ID / thời gian</th><th>Mã đơn</th><th>Số tiền</th><th>Kết quả</th></tr></thead><tbody>{data.events.map(item => <tr key={item.transaction_id}><td>{item.transaction_id}<small>{new Date(item.received_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</small></td><td>{item.code || "Không có mã"}</td><td>{money(item.amount)}</td><td>{outcomes[item.outcome] || item.outcome}</td></tr>)}</tbody></table>{!data.events.length && <p>Chưa nhận được giao dịch.</p>}</div>
+            <section className="mg-card"><div className="mg-card-title"><h2>Đối soát giao dịch</h2></div>
+                <form className="ops-search" onSubmit={e=>{e.preventDefault();setOffset(0);setSearch(new URLSearchParams(new FormData(e.currentTarget)).toString())}}>
+                <input name="q" placeholder="Mã đơn hoặc SePay ID" aria-label="Mã giao dịch"/><input type="date" name="day" aria-label="Ngày giao dịch"/><button disabled={busy} className="mg-secondary">Tìm giao dịch</button></form>
+                <div className="ops-line"><button className="mg-small-button" disabled={!offset||busy} onClick={()=>setOffset(offset-100)}>Trang trước</button>Trang {1+offset/100}<button className="mg-small-button" disabled={busy||data.events.length<100} onClick={()=>setOffset(offset+100)}>Trang sau</button></div><p>Tiền sai số tiền, sai mã, chuyển thêm hoặc đến sau hạn cần đối soát trước khi xử lý với khách.</p>
+                <div className="mg-table-wrap"><table className="mg-table"><thead><tr><th>SePay ID / thời gian</th><th>Mã đơn</th><th>Số tiền</th><th>Kết quả</th></tr></thead><tbody>{data.events.map(item => <tr key={item.transaction_id}><td>{item.transaction_id}<small>{new Date(item.received_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</small></td><td>{item.code || "Không có mã"}</td><td>{money(item.amount)}</td><td>{outcomes[item.outcome] || item.outcome}{item.note?<small>{item.operator} · {item.note}</small>:!["paid","outgoing"].includes(item.outcome)&&<button className="mg-small-button" disabled={busy} onClick={()=>reconcile(item.transaction_id)}>Ghi kết quả</button>}</td></tr>)}</tbody></table>{!data.events.length && <p>Chưa nhận được giao dịch.</p>}</div>
             </section>
         </>}
     </div>;

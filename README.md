@@ -4,15 +4,15 @@ Thanh toán VietQR qua SePay: xem [cấu hình webhook, Secrets và kiểm thử
 
 Deploy GitHub → Cloudflare Workers: xem [hướng dẫn triển khai](docs/DEPLOY-CLOUDFLARE.md).
 
-Đồ án website quản lý rạp chiếu phim, giao diện tối, tiếng Việt, ba vai trò **admin / nhân viên / người dùng**. Có đặt vé chọn ghế, combo, ưu đãi, thanh toán giả lập, soát vé, thống kê và trợ lý gợi ý Gemini giới hạn trong CSDL.
+Website quản lý một rạp chiếu phim với ba vai trò khách hàng, nhân viên và admin. Xem [hướng dẫn vận hành quầy, bảo trì và đối soát](docs/VAN-HANH.md).
 
 ## Chạy ngay trên máy Windows hiện tại
 
-Mở **`CHAY-CINEVERSE.cmd`** ở thư mục `uyoccho`, rồi truy cập **http://localhost:5173**. Node.js đã được chuẩn bị riêng trong `.tools`, không thay đổi cài đặt của máy. Cửa sổ terminal cần được giữ mở khi sử dụng; nhấn Ctrl+C để dừng.
+Cài Node.js từ 22.13 và chạy `npm ci` trong thư mục CineStar. Mở **CHAY-CINEVERSE.cmd** rồi truy cập http://localhost:5173. Giữ cửa sổ terminal mở trong khi dùng.
 
 ## Chạy trên máy khác
 
-Cài Node.js **22.13 trở lên** và mở terminal trong thư mục `cineverse`:
+Cài Node.js **22.13 trở lên** và mở terminal trong thư mục `CineStar`:
 
 ```bash
 npm ci
@@ -103,7 +103,7 @@ Mã nguồn dùng JavaScript: `.jsx` cho giao diện React, `.js` cho API/nghi�
 
 ## Thanh toán
 
-Toàn bộ MoMo, chuyển khoản và thẻ là **giả lập**. Không sandbox, không cổng thanh toán ngoài, không thu thông tin thẻ và không trừ tiền. Xác nhận thanh toán tạo đơn trạng thái `paid`. Tổng tiền được tính ở server từ ghế, giá suất chiếu, combo và mã ưu đãi đang hiệu lực.
+Môi trường local mặc định giả lập. Production dùng SePay cho khách và thu tiền mặt tại quầy. Đơn 0đ không cần chuyển khoản. Xem [thanh toán](docs/SEPAY.md) và [quy trình xử lý sự cố](docs/VAN-HANH.md).
 
 ## Giữ ghế khi chọn
 
@@ -176,6 +176,7 @@ Chưa có token: footer vẫn hiển thị địa chỉ và nút chỉ đường
 npm run check
 npm run build
 npm run test:smoke
+npm run test:operations
 npm run test:checkin
 npm run test:reviews
 npm run test:membership
@@ -189,6 +190,6 @@ Chạy smoke test khi server local đang mở. Test tạo tài khoản và dữ 
 
 ## Dữ liệu minh họa
 
-Poster/ảnh nền phim lấy từ CDN TMDB để minh họa giao diện, các hình combo và favicon là SVG trong dự án. Suất chiếu được tạo cho bảy ngày tính từ lần khởi tạo CSDL; không phải lịch của rạp thật. Khi cần ngày mới, admin thêm/sửa suất chiếu. Báo cáo tính từ đơn thực tế trong CSDL, không dùng số doanh thu giả.
+Poster/ảnh nền phim lấy từ CDN TMDB để minh họa giao diện, các hình combo và favicon là SVG trong dự án. Chỉ ở bản demo, suất chiếu được tạo cho bảy ngày tính từ lần khởi tạo CSDL; không phải lịch của rạp thật. Khi cần ngày mới, admin thêm/sửa suất chiếu. Báo cáo tính từ đơn thực tế trong CSDL, không dùng số doanh thu giả.
 
 Chi tiết để trình bày và bảo vệ: [docs/DO-AN.md](docs/DO-AN.md).

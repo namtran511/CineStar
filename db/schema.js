@@ -15,14 +15,16 @@ export const movies = sqliteTable("movies", {
 export const rooms = sqliteTable("rooms", { id: text("id").primaryKey(), name: text("name").notNull(), rows: integer("rows").notNull(), cols: integer("cols").notNull(), type: text("type").notNull() });
 export const showtimes = sqliteTable("showtimes", {
     id: text("id").primaryKey(), movieId: text("movie_id").notNull().references(() => movies.id), roomId: text("room_id").notNull().references(() => rooms.id), startTime: text("start_time").notNull(), price: integer("price").notNull(), format: text("format").notNull(),
-}, (t) => [index("showtimes_start_idx").on(t.startTime)]);
+}, (t) => [index("screening_room").on(t.roomId,t.startTime),index("showtimes_start_idx").on(t.startTime)]);
 export const combos = sqliteTable("combos", { id: text("id").primaryKey(), name: text("name").notNull(), description: text("description").notNull(), price: integer("price").notNull(), image: text("image").notNull() });
 export const promotions = sqliteTable("promotions", { id: text("id").primaryKey(), code: text("code").notNull().unique(), discountPercent: integer("discount_percent").notNull(), minTotal: integer("min_total").notNull(), active: integer("active", { mode: "boolean" }).notNull() });
 export const bookings = sqliteTable("bookings", {
+    sellerId:text('seller_id').references(()=>users.id), compensation:text('compensation').notNull().default('none'),
+    deliveredBy:text('delivered_by').references(()=>users.id), deliveredAt:text('delivered_at'),receiptRef:text('receipt_ref'),shiftId:text('shift_id'),
     id: text("id").primaryKey(), userId: text("user_id").notNull().references(() => users.id), showtimeId: text("showtime_id").notNull().references(() => showtimes.id), seats: text("seats").notNull(), combos: text("combos").notNull(), total: integer("total").notNull(), code: text("code").notNull().unique(), status: text("status", { enum: ["pending", "paid", "cancelled", "checked_in", "expired"] }).notNull(), createdAt: text("created_at").notNull(), paymentMethod: text("payment_method").notNull(),
     pointsSpent: integer("points_spent").notNull().default(0), pointsEarned: integer("points_earned").notNull().default(0), discountAmount: integer("discount_amount").notNull().default(0), birthdayYear: integer("birthday_year"), rewardId: text("reward_id"), seatHoldToken: text("seat_hold_token"),
     paymentProvider: text("payment_provider").notNull().default("demo"), paymentDestination: text("payment_destination"), expiresAt: integer("expires_at"), paidAt: text("paid_at"), paymentTransactionId: text("payment_transaction_id"), refundStatus: text("refund_status").notNull().default("none"),
-}, (t) => [index("bookings_user_idx").on(t.userId), index("bookings_pending_expiry").on(t.status,t.expiresAt), uniqueIndex("bookings_sepay_transaction").on(t.paymentTransactionId).where(sql`${t.paymentTransactionId} IS NOT NULL`), uniqueIndex("bookings_hold_once").on(t.seatHoldToken).where(sql`${t.paymentProvider} = 'sepay' AND ${t.seatHoldToken} IS NOT NULL`), check("bookings_refund_status",sql`${t.refundStatus} IN ('none','pending','refunded')`)]);
+}, (t) => [index("cash_open").on(t.sellerId,t.shiftId,t.paymentMethod),index("booking_time").on(t.createdAt,t.id),index("bookings_user_idx").on(t.userId), index("bookings_pending_expiry").on(t.status,t.expiresAt), uniqueIndex("bookings_sepay_transaction").on(t.paymentTransactionId).where(sql`${t.paymentTransactionId} IS NOT NULL`), uniqueIndex("bookings_hold_once").on(t.seatHoldToken).where(sql`${t.paymentProvider} = 'sepay' AND ${t.seatHoldToken} IS NOT NULL`), check("bookings_refund_status",sql`${t.refundStatus} IN ('none','pending','refunded')`)]);
 export const paymentEvents = sqliteTable("payment_events", {
     transactionId: text("transaction_id").primaryKey().notNull(), bookingId: text("booking_id").references(() => bookings.id), code: text("code").notNull(), amount: integer("amount").notNull(), accountNumber: text("account_number").notNull(), gateway: text("gateway").notNull(), transferType: text("transfer_type").notNull(), outcome: text("outcome").notNull(), rawPayload: text("raw_payload").notNull(), receivedAt: text("received_at").notNull(),
 }, t => [index("payment_events_received").on(t.receivedAt,t.transactionId)]);
@@ -83,3 +85,19 @@ export const membershipBirthdayClaims = sqliteTable("membership_birthday_claims"
 export const membershipRewardClaims = sqliteTable("membership_reward_claims", {
     rewardId: text("reward_id").primaryKey().references(() => membershipRewards.id), bookingId: text("booking_id").notNull().references(() => bookings.id),
 }, (t) => [index("membership_reward_claims_booking_id_idx").on(t.bookingId)]);
+export const roomBlocks = sqliteTable('room_blocks',{
+    id:text('id').primaryKey(), roomId:text('room_id').notNull().references(()=>rooms.id),
+    seat:text('seat').notNull(), reason:text('reason').notNull(), actor:text('actor').notNull().references(()=>users.id),createdAt:text('created_at').notNull()
+}, t=>[uniqueIndex('room_block_unique').on(t.roomId,t.seat)]);
+export const cashClosures = sqliteTable('cash_closures',{
+    id:text('id').primaryKey(),sellerId:text('seller_id').notNull().references(()=>users.id),
+    expected:integer('expected').notNull(),counted:integer('counted').notNull(),orders:integer('orders').notNull(),
+    note:text('note').notNull(),closedAt:text('closed_at').notNull()
+});
+export const paymentResolutions = sqliteTable('payment_resolutions',{
+    transactionId:text('transaction_id').primaryKey().references(()=>paymentEvents.transactionId),
+    actor:text('actor').notNull().references(()=>users.id),note:text('note').notNull(),resolvedAt:text('resolved_at').notNull()
+});
+export const pastScreenings=sqliteTable('past_screenings',{
+    showtimeId:text('showtime_id').primaryKey().references(()=>showtimes.id,{onDelete:'cascade'}), duration:integer('duration').notNull()
+});

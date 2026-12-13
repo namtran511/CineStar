@@ -37,7 +37,7 @@ export function useTheme() {
 
     useEffect(() => {
         const initial = readCurrentTheme();
-        setTheme(initial);
+        queueMicrotask(()=>setTheme(initial));
         document.documentElement.dataset.theme = initial;
         document.documentElement.style.colorScheme = initial;
 

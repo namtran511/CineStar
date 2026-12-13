@@ -9,7 +9,7 @@ export default function CinemaMap({ cinema }) {
     const mapRef = useRef(null);
     const { isLight } = useTheme();
     const isLightRef = useRef(isLight);
-    isLightRef.current = isLight;
+    useEffect(()=>{isLightRef.current = isLight;},[isLight]);
     const [status, setStatus] = useState("waiting");
     const [attempt, setAttempt] = useState(0);
     const token = cinema?.mapboxToken;

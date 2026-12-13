@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const empty = { seats: [], occupied: [], held: [], expiresAt: null, error: "", loading: false, pending: false, offset: 0 };
+const empty = { blocked: [], seats: [], occupied: [], held: [], expiresAt: null, error: "", loading: false, pending: false, offset: 0 };
 
 async function seatRequest(showtimeId, token, options) {
     const response = await fetch(`/api/showtimes/${encodeURIComponent(showtimeId)}/seats${options ? "" : `?holdToken=${encodeURIComponent(token)}`}`, {
@@ -39,7 +39,7 @@ export function useSeatHold(showtimeId, paused = false) {
         context.seats = seats;
         context.expiresAt = seats.length ? expiresAt : null;
         context.offset = Number.isFinite(offset) ? offset : 0;
-        setState(previous => ({ ...previous, seats, occupied: snapshot.occupied || [], held: snapshot.held || [],
+        setState(previous => ({ ...previous, seats, blocked:snapshot.blocked||[], occupied: snapshot.occupied || [], held: snapshot.held || [],
             expiresAt: context.expiresAt, offset: context.offset, loading: false,
             error: lost ? "Thời gian giữ ghế đã hết hoặc ghế không còn được giữ. Vui lòng chọn lại ghế." : "" }));
         setClock(Date.now());

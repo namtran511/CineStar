@@ -25,11 +25,11 @@ export const POST = api(async request => {
     const incidentMessage = body.incidentMessage ? stringField(body.incidentMessage, 'Nội dung sự cố', 10, 1000) : '';
     if (body.confirm !== 'HUY_SUAT_CHIEU') throw new HttpError(400, 'Cần xác nhận hủy toàn bộ vé của suất chiếu.');
     const before = await summary(showtimeId);
-    if (Date.parse(before.showtime.startTime) + Number(before.showtime.duration) * 60000 < Date.now())
+    if (!before.closed && Date.parse(before.showtime.startTime) + Number(before.showtime.duration) * 60000 < Date.now())
         throw new HttpError(400, 'Suất chiếu đã kết thúc. Vui lòng xử lý từng trường hợp qua hỗ trợ khách hàng.');
     const db = await getDb();
     await db.prepare("INSERT OR IGNORE INTO metadata(key,value) VALUES (?,?)").bind(`cancelled-showtime:${showtimeId}`,new Date().toISOString()).run();
-    const bookings = await db.prepare("SELECT id,status FROM bookings WHERE showtime_id=? AND status IN ('paid','pending','checked_in') ORDER BY created_at,id").bind(showtimeId).all();
+    const bookings = await db.prepare("SELECT id,status FROM bookings WHERE showtime_id=? AND status IN ('paid','pending','checked_in') ORDER BY created_at,id LIMIT 1").bind(showtimeId).all();
     let cancelled = 0, seats = 0;
     for (const booking of bookings.results) {
         try {
@@ -43,5 +43,7 @@ export const POST = api(async request => {
             if (!(error instanceof HttpError) || error.status !== 409) throw error;
         }
     }
-    return Response.json({ cancelled, seats, skipped: before.counts.filter(row => !['paid','pending','checked_in'].includes(row.status)).reduce((sum,row) => sum + Number(row.orders),0), ...await summary(showtimeId) });
+    const after=await summary(showtimeId);
+    const remaining=after.counts.filter(row=>['paid','pending','checked_in'].includes(row.status)).reduce((n,r)=>n+Number(r.orders),0);
+    return Response.json({ cancelled, seats, remaining, skipped: before.counts.filter(row => !['paid','pending','checked_in'].includes(row.status)).reduce((sum,row) => sum + Number(row.orders),0), ...after });
 });

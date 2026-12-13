@@ -8,7 +8,7 @@ export async function emailRequest(url,body,method='POST') {
     return result;
 }
 export default function EmailVerification({ challenge, onChallenge, onVerified, onBack }) {
-    const [code,setCode] = useState(''), [busy,setBusy] = useState(false), [error,setError] = useState(''), [notice,setNotice] = useState(''), [now,setNow] = useState(Date.now());
+    const [code,setCode] = useState(''), [busy,setBusy] = useState(false), [error,setError] = useState(''), [notice,setNotice] = useState(''), [now,setNow] = useState(()=>Date.now());
     useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return ()=>clearInterval(timer);},[]);
     const seconds=Math.max(0,Math.ceil((challenge.resendAt-now)/1000));
     async function verify(event) {

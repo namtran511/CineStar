@@ -106,9 +106,16 @@ try {
     check(cash.body.booking?.status === "paid" && cash.body.booking.paymentProvider === "cash","staff can issue a ticket only using the cash counter flow");
     const overview=await call("/api/admin/payments",{cookie:admin});
     check(overview.status === 200 && overview.body.events.some(item=>item.code === booking.code),"admin can inspect actual webhook outcomes");
+    const search=await call("/api/admin/payments?q="+pending.code,{cookie:admin});
+    const late=search.body.events.find(row=>row.outcome==="late_payment");
+    check(late && search.body.events.every(row=>row.code===pending.code),"filter payment ledger by order");
+    const resolution={action:"resolve",id:late.transaction_id,reason:"QA receipt reference for manual settlement"};
+    check((await call("/api/admin/payments",{method:"POST",cookie:staff,body:resolution})).status===403,"only admin can reconcile");
+    check((await call("/api/admin/payments",{method:"POST",cookie:admin,body:resolution})).status===200,"admin records resolution");
+    check((await call("/api/admin/payments",{method:"POST",cookie:admin,body:resolution})).status===409,"cannot record a second resolution");
     console.log(`PASS ${checks} local SePay API checks. No bank transfer or external email was sent.`);
 } finally {
-    execute(`DELETE FROM payment_events WHERE transaction_id IN (${ids(fixture.transactions)});
+    execute(`DELETE FROM payment_resolutions WHERE transaction_id IN (${ids(fixture.transactions)}); DELETE FROM payment_events WHERE transaction_id IN (${ids(fixture.transactions)});
         DELETE FROM email_outbox WHERE user_id IN (${ids(fixture.users)}) OR source_id IN (${ids(fixture.bookings)});
         DELETE FROM membership_transactions WHERE booking_id IN (${ids(fixture.bookings)});
         DELETE FROM bookings WHERE id IN (${ids(fixture.bookings)});

@@ -8,16 +8,16 @@ const money = value => new Intl.NumberFormat("vi-VN", { style: "currency", curre
 
 export default function SePayPayment({ booking, onUpdate, onClose }) {
     const [current, setCurrent] = useState(booking);
-    const [now, setNow] = useState(Date.now());
+    const [now, setNow] = useState(()=>Date.now());
     const [error, setError] = useState("");
     const [copied, setCopied] = useState("");
     const [busy, setBusy] = useState(false);
     const [imageError, setImageError] = useState(false);
     const callback = useRef(onUpdate);
-    callback.current = onUpdate;
+    useEffect(()=>{callback.current=onUpdate},[onUpdate]);
     const active = useRef(true);
     const reading = useRef(false);
-    const offset = useRef((booking.serverNow || Date.now()) - Date.now());
+    const [offset,setOffset]=useState(()=>(booking.serverNow||Date.now())-Date.now());
 
     async function refresh() {
         if (reading.current) return;
@@ -27,7 +27,7 @@ export default function SePayPayment({ booking, onUpdate, onClose }) {
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || "Chưa kiểm tra được thanh toán.");
             if (!active.current) return;
-            offset.current = result.booking.serverNow - Date.now();
+            setOffset(result.booking.serverNow-Date.now());
             setCurrent(result.booking);
             setError("");
             if (result.booking.status !== "pending") callback.current?.(result.booking);
@@ -36,7 +36,7 @@ export default function SePayPayment({ booking, onUpdate, onClose }) {
         } finally { reading.current = false; }
     }
     const refreshRef = useRef(refresh);
-    refreshRef.current = refresh;
+    useEffect(()=>{refreshRef.current=refresh});
     useEffect(() => {
         active.current = true;
         const tick = window.setInterval(() => setNow(Date.now()), 1000);
@@ -44,7 +44,7 @@ export default function SePayPayment({ booking, onUpdate, onClose }) {
         void refreshRef.current();
         return () => { active.current = false; window.clearInterval(tick); window.clearInterval(poll); };
     }, [booking.id]);
-    const remaining = Math.max(0, Math.ceil((current.expiresAt - now - offset.current) / 1000));
+    const remaining = Math.max(0, Math.ceil((current.expiresAt - now - offset) / 1000));
     const countdown = `${String(Math.floor(remaining / 60)).padStart(2, "0")}:${String(remaining % 60).padStart(2, "0")}`;
     async function copy(value, label) {
         try { await navigator.clipboard.writeText(value); setCopied(label); }

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback,useEffect, useRef, useState } from "react";
 import { ArrowRight, Cake, Check, Copy, CreditCard, Gift, Sparkles, Ticket, UserRound } from "lucide-react";
 import { vietnamToday } from "@/lib/membership-rules";
 import "./membership.css";
@@ -44,7 +44,7 @@ function MemberContent({ user, onLogin, onRefresh, onExplore }) {
     const [copied, setCopied] = useState("");
     const mounted = useRef(true);
     const controllerRef = useRef(null);
-    const load = async () => {
+    const load = useCallback(async () => {
         if (user?.role !== "user") { setLoading(false); return; }
         controllerRef.current?.abort();
         const controller = new AbortController(); controllerRef.current = controller;
@@ -52,8 +52,8 @@ function MemberContent({ user, onLogin, onRefresh, onExplore }) {
         try { const result = await request("/api/membership/me", { signal: controller.signal }); if (!controller.signal.aborted && mounted.current) setMembership(result.membership); }
         catch (failure) { if (failure.name !== "AbortError" && mounted.current) setError(failure.message); }
         finally { if (mounted.current && !controller.signal.aborted) setLoading(false); }
-    };
-    useEffect(() => { mounted.current = true; load(); return () => { mounted.current = false; controllerRef.current?.abort(); }; }, []);
+    }, [user?.role]);
+    useEffect(() => { mounted.current = true; const timer=setTimeout(load,0); return () => { clearTimeout(timer); mounted.current = false; controllerRef.current?.abort(); }; }, [load,]);
     const mutate = async (url, method, body) => {
         if (busy) return; setBusy(true); setError(""); setNotice("");
         try {

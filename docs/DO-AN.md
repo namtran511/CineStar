@@ -1,12 +1,12 @@
-# CineVerse — Đồ án quản lý rạp chiếu phim
+# CineStar — Đồ án quản lý rạp chiếu phim
 
 ## Mục tiêu và phạm vi
 
-Website tiếng Việt với giao diện tối, ba vai trò, dữ liệu lưu trên cơ sở dữ liệu SQL, đặt ghế và thanh toán giả lập. Đây là dữ liệu minh họa của đồ án; lịch chiếu, điểm phim và trạng thái sắp chiếu không phải thông tin vận hành của một rạp thật.
+Website tiếng Việt với giao diện tối, ba vai trò, dữ liệu lưu trên cơ sở dữ liệu SQL, đặt ghế, thanh toán giả lập khi phát triển và SePay trên production. Đây là dữ liệu minh họa của đồ án; lịch chiếu, điểm phim và trạng thái sắp chiếu không phải thông tin vận hành của một rạp thật.
 
 | Vai trò | Chức năng |
 | --- | --- |
-| Người dùng | Đăng ký/đăng nhập; tìm phim và lịch chiếu; xem thông tin phim; chọn ghế và combo; áp dụng ưu đãi; thanh toán giả lập; xem/hủy vé của mình; hỏi trợ lý phim |
+| Người dùng | Đăng ký/đăng nhập; tìm phim và lịch chiếu; xem thông tin phim; chọn ghế và combo; áp dụng ưu đãi; thanh toán qua QR hoặc giả lập khi thử nghiệm, xem/hủy vé của mình; hỏi trợ lý phim |
 | Nhân viên | Tra cứu/soát vé, bán vé tại quầy; kiểm tra và giao quà/combo thành viên; tra cứu khách và sửa ngày sinh có lý do; chuyển sang giao diện khách hàng |
 | Admin | Báo cáo theo năm, lọc tháng/ngày, biểu đồ và đối chiếu kỳ trước; xuất Excel; BXH thành viên và phân tích Gemini; quản lý phim, phòng, suất chiếu, combo, ưu đãi; thêm/sửa/xóa tài khoản, sửa ngày sinh, xem điểm/hạng, giao quà; quản lý đơn vé |
 
@@ -126,10 +126,10 @@ Trước khi mua vé, `seat_hold_sessions` lưu người giữ, suất chiếu v
 ## Quy tắc nghiệp vụ
 
 1. Mỗi đơn có 1–8 ghế, ghế phải thuộc phòng chiếu, không trùng và chưa được đặt.
-2. Chỉ đặt khi suất chiếu còn ít nhất 10 phút. Máy chủ tính giá từ CSDL, không dùng tổng tiền do trình duyệt gửi.
+2. Chỉ đặt khi suất chiếu còn hơn 10 phút. Máy chủ tính giá từ CSDL, không dùng tổng tiền do trình duyệt gửi.
 3. Combo tối đa 5 phần mỗi loại; mã ưu đãi phải đang bật và đạt tổng tối thiểu.
-4. Thanh toán MoMo/chuyển khoản/thẻ đều được giả lập: không gọi sandbox, không trừ tiền, không thu thông tin thẻ hay ngân hàng.
-5. Vé `paid` có thể hủy trước giờ chiếu ít nhất 60 phút. Ghế được mở lại.
+4. Xác minh OTP khi đăng ký. Khi vận hành dùng SePay hoặc tiền mặt tại quầy. Xem [quy trình](VAN-HANH.md).
+5. Vé `paid` chưa giao combo được hủy trước giờ chiếu ít nhất 60 phút với khách và 30 phút với admin. Nhân viên không được hủy. Hủy suất do sự cố có quy trình riêng.
 6. Nhân viên/admin soát vé `paid` từ 2 giờ trước đến 3 giờ sau suất chiếu. Vé đã hủy/đã soát không thể soát lại.
 7. Lịch chiếu cùng phòng không chồng lấn; cần 15 phút dọn phòng sau thời lượng phim.
 8. Suất đã có vé không đổi lịch/giá; dữ liệu có khóa ngoại đang sử dụng không thể xóa. Không thu nhỏ phòng đến mức loại bỏ ghế đã bán.
@@ -159,4 +159,4 @@ Không cho mô hình thực thi SQL. Câu hỏi ngoài phạm vi hoặc yêu c�
 
 ## Hướng mở rộng
 
-Thông tin chi nhánh; quản lý tồn kho combo; suất chiếu định kỳ; phân quyền chi tiết; gửi vé qua email; thanh toán thật khi có môi trường phù hợp. Giữ ghế có thời hạn, đánh giá phim và xuất báo cáo đã có trong bản hiện tại.
+Thông tin chi nhánh; quản lý tồn kho combo; suất chiếu định kỳ; phân quyền chi tiết. Giữ ghế có thời hạn, đánh giá phim và xuất báo cáo đã có trong bản hiện tại.

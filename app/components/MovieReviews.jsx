@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback,useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, Film, MessageSquare, Send, Star, UserRound } from "lucide-react";
 import "./reviews.css";
 
@@ -107,7 +107,7 @@ function MovieReviewsContent({ movie, user, onLogin, onRefresh, onReviewed, onRa
     const titleId = useId();
     const headingRef = useRef(null);
     const ratingCallbackRef = useRef(onRatingLoaded);
-    ratingCallbackRef.current = onRatingLoaded;
+    useEffect(()=>{ratingCallbackRef.current = onRatingLoaded;},[onRatingLoaded]);
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
@@ -118,7 +118,7 @@ function MovieReviewsContent({ movie, user, onLogin, onRefresh, onReviewed, onRa
     const requestRef = useRef(null);
     const mounted = useRef(true);
 
-    const load = async (offset = 0) => {
+    const load = useCallback(async (offset = 0) => {
         requestRef.current?.abort();
         const controller = new AbortController();
         requestRef.current = controller;
@@ -143,13 +143,12 @@ function MovieReviewsContent({ movie, user, onLogin, onRefresh, onReviewed, onRa
                 requestRef.current = null;
             }
         }
-    };
-
+    }, [movie.id]);
     useEffect(() => {
         mounted.current = true;
-        load();
-        return () => { mounted.current = false; requestRef.current?.abort(); };
-    }, [movie.id, user?.id, user?.role]);
+        const timer=setTimeout(load,0);
+        return () => {clearTimeout(timer); mounted.current = false; requestRef.current?.abort(); };
+    }, [load,movie.id, user?.id, user?.role]);
 
     useEffect(() => {
         if (success) headingRef.current?.focus({ preventScroll: true });
@@ -198,7 +197,7 @@ function MyReviewsContent({ user, onLogin, onExplore, onDetail, onRefresh }) {
     const [refreshError, setRefreshError] = useState("");
     const requestRef = useRef(null);
     const mounted = useRef(true);
-    const load = async () => {
+    const load = useCallback(async () => {
         if (user?.role !== "user") return;
         requestRef.current?.abort();
         const controller = new AbortController();
@@ -216,12 +215,12 @@ function MyReviewsContent({ user, onLogin, onExplore, onDetail, onRefresh }) {
                 requestRef.current = null;
             }
         }
-    };
+    }, [user?.role]);
     useEffect(() => {
         mounted.current = true;
-        load();
-        return () => { mounted.current = false; requestRef.current?.abort(); };
-    }, [user?.id, user?.role]);
+        const timer=setTimeout(load,0);
+        return () => {clearTimeout(timer); mounted.current = false; requestRef.current?.abort(); };
+    }, [load,user?.id, user?.role]);
 
     useEffect(() => {
         if (submittedCount) document.getElementById(`${id}-reviewed-tab`)?.focus({ preventScroll: true });

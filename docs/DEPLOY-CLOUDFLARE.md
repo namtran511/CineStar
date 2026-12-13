@@ -22,7 +22,7 @@ Nhập các giá trị trực tiếp trên Cloudflare, không gửi qua chat hay
 Không đặt khóa Gemini trong biến `VITE_*` hoặc `NEXT_PUBLIC_*`.
 Secrets trên đây là biến **runtime**, không phải biến Build.
 
-Lần truy cập đầu tiên sau migrations tạo duy nhất admin theo Secrets và dữ liệu danh mục mẫu.
+Lần truy cập đầu tiên sau migrations tạo duy nhất admin theo Secrets. Không tự tạo danh mục mẫu trên production.
 Không tạo ba tài khoản demo trên production; đăng nhập/session của các ID demo bị chặn.
 Sau khi admin đã được tạo, có thể xóa hai Secrets `INITIAL_ADMIN_*`.
 Thay Secrets sau đó không tự đổi mật khẩu tài khoản đã lưu trong database.

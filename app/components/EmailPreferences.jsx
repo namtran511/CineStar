@@ -4,7 +4,7 @@ import EmailVerification, { emailRequest } from './EmailVerification';
 export default function EmailPreferences() {
     const [data,setData]=useState(null),[challenge,setChallenge]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
     const load=async()=>setData(await emailRequest('/api/email/preferences',undefined,'GET'));
-    useEffect(()=>{load().catch(error=>setError(error.message));},[]);
+    useEffect(()=>{const timer=setTimeout(()=>load().catch(error=>setError(error.message)),0);return()=>clearTimeout(timer)},[]);
     async function action(task) {setBusy(true);setError('');setNotice('');try{await task();}catch(error){setError(error.message);}finally{setBusy(false);}}
     return <section className="email-settings"><h3>Thông báo qua email</h3>{error && <p className="form-error" role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
         {!data ? <button type="button" onClick={()=>action(load)} disabled={busy}>Tải tùy chọn email</button> : <>

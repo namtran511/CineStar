@@ -65,7 +65,7 @@ try{
     if(fixture.user)sql(`DELETE FROM email_outbox WHERE user_id=${quote(fixture.user)}; DELETE FROM email_incidents WHERE id=${quote(fixture.incident)};
       DELETE FROM booked_seats WHERE booking_id IN (SELECT id FROM bookings WHERE user_id=${quote(fixture.user)});
       DELETE FROM membership_transactions WHERE user_id=${quote(fixture.user)}; DELETE FROM bookings WHERE user_id=${quote(fixture.user)};
-      DELETE FROM seat_hold_sessions WHERE user_id=${quote(fixture.user)}; DELETE FROM sessions WHERE user_id=${quote(fixture.user)};
+      DELETE FROM membership_rewards WHERE user_id=${quote(fixture.user)}; DELETE FROM seat_hold_sessions WHERE user_id=${quote(fixture.user)}; DELETE FROM sessions WHERE user_id=${quote(fixture.user)};
       DELETE FROM users WHERE id=${quote(fixture.user)}; DELETE FROM showtimes WHERE id=${quote(fixture.show)}; DELETE FROM rooms WHERE id=${quote(fixture.room)};
       DELETE FROM promotions WHERE id=${quote(fixture.promo)};`);
 }

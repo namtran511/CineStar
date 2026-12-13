@@ -1,10 +1,11 @@
+import Link from "next/link";
 import '../policies.css';
 
 export const metadata = { title: 'Chính sách thông báo qua email · CineStar' };
 
 export default function NotificationPolicy() {
   return <main className="policy-page">
-    <a href="/">← Về CineStar</a>
+    <Link href="/">← Về CineStar</Link>
     <h1>Chính sách thông báo qua email</h1>
     <p>CineStar gửi thông báo đến địa chỉ email của bạn để xác minh tài khoản, cung cấp thông tin về vé và cập nhật các quyền lợi tại rạp. Vui lòng sử dụng email của chính bạn và kiểm tra hộp thư thường xuyên.</p>
     <h2>Các thông báo bạn nhận được</h2>

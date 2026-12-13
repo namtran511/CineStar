@@ -93,11 +93,13 @@ try {
       `DELETE FROM membership_transactions WHERE user_id IN (${ids(cleanup.users)})`,
       `DELETE FROM booked_seats WHERE booking_id IN (SELECT id FROM bookings WHERE user_id IN (${ids(cleanup.users)}))`,
       `DELETE FROM bookings WHERE user_id IN (${ids(cleanup.users)})`,
+      `DELETE FROM membership_rewards WHERE user_id IN (${ids(cleanup.users)})`,
       `DELETE FROM sessions WHERE user_id IN (${ids(cleanup.users)})`,
       `DELETE FROM users WHERE id IN (${ids(cleanup.users)})`,
       ...["showtimes", "rooms", "movies", "combos", "promotions"].map(table => `DELETE FROM ${table} WHERE id IN (${ids(cleanup[table])})`),
     ].join("; ") + ";";
     const result = spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "d1", "execute", "DB", "--local", "--persist-to", ".wrangler/state", "--config", ".sites-runtime/db-init.json", "--command", sql], { stdio: "inherit", env: process.env });
+    if (result.status !== 0) process.exitCode=1;
     if (result.status !== 0) console.error("QA cleanup failed; inspect Smoke Test records in the local DB.");
   } else console.log(`QA records retained (${stamp}). Use --cleanup-local-db from this checkout to remove only records created by this run.`);
 }
