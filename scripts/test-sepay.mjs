@@ -50,7 +50,7 @@ function order({ points = 0, birthday = false, reward = false, total = 100000 } 
     const expires = Date.now() + 600000;
     sqlite.prepare("INSERT INTO seat_hold_sessions VALUES (?,'user','show',?,?)").run(token, expires - 600000, expires);
     sqlite.prepare("INSERT INTO seat_holds VALUES (?,?,'show',?)").run(`seat-${index}`, token, seat);
-    if (reward) sqlite.prepare("INSERT INTO membership_rewards(id,user_id,reward_key,name,type,points_cost,code,status,created_at) VALUES (?,'user','ticket','Ticket','ticket',120,?,'used',?)").run(`reward-${index}`,`R${index}`,new Date().toISOString());
+    if (reward) sqlite.prepare("INSERT INTO membership_rewards(id,user_id,reward_key,name,type,points_cost,code,status,created_at) VALUES (?,'user','ticket','Ticket','ticket',120,?,'available',?)").run(`reward-${index}`,`R${index}`,new Date().toISOString());
     sqlite.prepare(`INSERT INTO bookings(id,user_id,showtime_id,seats,combos,total,code,status,created_at,payment_method,seat_hold_token,payment_provider,payment_destination,expires_at,points_spent,birthday_year,reward_id)
         VALUES (?,'user','show',?,'[]',?,?,'pending',?,'bank',?,'sepay',?,?,?, ?,?)`)
         .run(id, JSON.stringify([seat]), total, code, new Date().toISOString(), token, JSON.stringify({ bank: config.bank, account: config.account, accountName: config.accountName }), expires, points, birthday ? 2026 : null, reward ? `reward-${index}` : null);
@@ -59,6 +59,7 @@ function order({ points = 0, birthday = false, reward = false, total = 100000 } 
     if (points) sqlite.prepare("UPDATE users SET points=points-? WHERE id='user'").run(points);
     if (birthday) sqlite.prepare("INSERT INTO membership_birthday_claims VALUES ('user',2026,?)").run(id);
     if (reward) sqlite.prepare("INSERT INTO membership_reward_claims VALUES (?,?)").run(`reward-${index}`,id);
+    if(reward) sqlite.prepare("UPDATE membership_rewards SET status='used' WHERE id=?").run(`reward-${index}`);
     return { id, code, seat, index, expires };
 }
 const status = item => sqlite.prepare("SELECT status FROM bookings WHERE id=?").get(item.id).status;
@@ -132,5 +133,30 @@ const cancellation = JSON.parse(sqlite.prepare("SELECT data FROM email_outbox WH
 check(notificationContent('cancel',cancellation).text.includes('hoàn bằng vé'), "cancellation email explains ticket-credit compensation");
 sqlite.prepare("UPDATE bookings SET refund_status='refunded' WHERE id=?").run(sixth.id);
 check(sqlite.prepare("SELECT id FROM audit_logs WHERE entity_id=? AND after_json LIKE '%refunded%' LIMIT 1").get(sixth.id), "refund acknowledgement is audited");
+
+const target=order();
+await receive(payload(target));
+function swapFixture(key,seat,code,delta){
+    const time=Date.now();
+    sqlite.prepare("INSERT INTO seat_hold_sessions VALUES (?,'user','show',?,?)").run(key,time,time+600000);
+    sqlite.prepare("INSERT INTO seat_holds VALUES (?,?,'show',?)").run("h"+key,key,seat);
+    sqlite.prepare(`INSERT INTO swaps(id,booking,actor,old_code,old_seats,old_show,old_total,new_code,seats,show,lines,delta,fee,deadline,state)
+        SELECT ?,id,user_id,code,seats,showtime_id,total,?,?,'show','[]',?,0,?,'held' FROM bookings WHERE id=?`).run(key,code,JSON.stringify([seat]),delta,time+599000,target.id);
+}
+swapFixture("swap1","B1","CVAABBCCDDEE",30000);
+const incoming=payload({code:"CVAABBCCDDEE"},{transferAmount:30000});
+check((await receive(incoming)).outcome==="exchange_paid","SePay automatically completes the reserved exchange");
+const complete=sqlite.prepare("UPDATE swaps SET state='done',transfer=?,completed=? WHERE id=? AND state='held'");
+complete.run(String(incoming.id),new Date().toISOString(),"swap1");
+assert.equal((await receive(incoming)).outcome,"exchange_paid");
+assert.equal(sqlite.prepare("SELECT total FROM bookings WHERE id=?").get(target.id).total,130000);
+swapFixture("swap2","B2","CVAABBCCDDEF",-20000);
+complete.run(null,new Date().toISOString(),"swap2");
+check(sqlite.prepare("SELECT amount FROM refunds WHERE id='swap2'").get().amount===20000,"Lower fare creates one payable difference");
+swapFixture("swap3","B3","CVAABBCCDDFC",30000);
+sqlite.exec("UPDATE swaps SET deadline=1 WHERE id='swap3'");
+await expirePendingPayments(db);
+const lateExchange=payload({code:"CVAABBCCDDFC"},{transferAmount:30000});
+check((await receive(lateExchange)).outcome==="late_payment"&&sqlite.prepare("SELECT seat FROM booked_seats WHERE booking_id=?").get(target.id).seat==="B2","Expired exchange keeps original ticket and flags late money");
 console.log(`PASS ${checks} SePay checks against all real database migrations.`);
 sqlite.close();

@@ -102,7 +102,7 @@ check((await jobs.prepare("SELECT COUNT(*) AS n FROM email_outbox WHERE kind='ca
 await runEmailJobs(jobEnv,jobOptions);
 check(inbox.messages.at(-1).payload.subject.includes('Đã hủy'),'cancellation notification is sent');
 
-jobs.sqlite.exec("INSERT INTO promotions VALUES ('promo','EMAIL10',10,0,1)");
+jobs.sqlite.exec("INSERT INTO promotions(id,code,discount_percent,min_total,active) VALUES ('promo','EMAIL10',10,0,1)");
 check((await jobs.prepare("SELECT COUNT(*) AS n FROM email_outbox WHERE kind='promotion'").first()).n===1,'promotion targets only verified opted-in members');
 jobs.sqlite.exec("UPDATE promotions SET active=0 WHERE id='promo'; UPDATE promotions SET active=1 WHERE id='promo'");
 check((await jobs.prepare("SELECT COUNT(*) AS n FROM email_outbox WHERE kind='promotion'").first()).n===1,'reactivating the same promotion does not duplicate notifications');
@@ -143,4 +143,23 @@ const verified=await confirmEmailCode(db,env,verify.challengeId,codeOf(verifyInb
 check(!verified.registered&&verified.user.email!==oldEmail,'existing-account verification requires its logged-in owner');
 const unsub=emailPayload(env,changed.email,'Test','Test',`https://cinema.example.test/email/unsubscribe?token=${'b'.repeat(64)}`);
 check(unsub.headers['List-Unsubscribe-Post']==='List-Unsubscribe=One-Click'&&unsub.html.includes('Ngừng nhận'),'optional emails include one-click unsubscribe headers and visible link');
-console.log(`\n${checks} email checks passed; no external email was sent.`);
+
+const {resetPassword}=await import('../lib/server/email-verification.js');
+const resetDb=database(), box=capture(), address="reset@example.test";
+member(resetDb,"reset");
+resetDb.sqlite.exec("INSERT INTO sessions VALUES('old','reset',9999999999999)");
+const reset=(input={},time=now)=>resetPassword(resetDb,env,{email:address,...input},{now:time,fetcher:box.fetcher});
+assert.deepEqual(await reset(),await reset({email:"absent@example.test"}));
+const otp=()=>box.messages.at(-1).payload.text.match(/\d{6}/)[0];
+const former=otp(),password="Changed@123";
+await reset({},now+61000);
+await assert.rejects(reset({code:former,password},now+62000));
+const input={code:otp(),password};
+const races=await Promise.allSettled([reset(input,now+63000),reset(input,now+63000)]);
+check(races.filter(x=>x.status==='fulfilled').length===1,"Only one reset wins");
+await assert.rejects(reset(input,now+64000));
+check(await verifyPassword(password,resetDb.sqlite.prepare("SELECT password_hash FROM users").get().password_hash),"New password verified");
+check(!resetDb.sqlite.prepare("SELECT * FROM sessions").get()&&resetDb.sqlite.prepare("SELECT count(*) n FROM email_outbox").get().n===1,"Reset revokes sessions and queues once");
+await reset({},now+130000);
+await assert.rejects(reset({code:otp(),password},now+730000));
+console.log(checks+" email checks passed, simulated delivery.");

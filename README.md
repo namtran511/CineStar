@@ -6,6 +6,12 @@ Deploy GitHub → Cloudflare Workers: xem [hướng dẫn triển khai](docs/DEP
 
 Website quản lý một rạp chiếu phim với ba vai trò khách hàng, nhân viên và admin. Xem [hướng dẫn vận hành quầy, bảo trì và đối soát](docs/VAN-HANH.md).
 
+## Nâng cấp từ phiên bản 0013
+
+Đọc [quy trình vận hành](docs/QUY-TRINH.md) và [hướng dẫn phân quyền](docs/NANG-CAP.md). Các migration 0014–0022 bổ sung dữ liệu cho soát vé từng ghế, đổi vé, hoàn tiền, quản lý kho, phân ca và đối soát. Sao lưu D1 trước khi nâng cấp. Chạy `npm run test:upgrade` trên máy phát triển để kiểm tra chuyển đổi dữ liệu mẫu.
+
+Nhân viên cũ có quyền bán, soát vé và giao hàng. Để bán vé, quản trị viên cần xếp ca bán cho nhân viên. Nhân viên chọn ca đang diễn ra và mở quỹ. Đối chiếu các khoản tiền mặt chưa chốt từ phiên bản cũ trước khi mở quỹ mới. Đổi vé và hoàn tiền toàn đơn mặc định tắt.
+
 ## Chạy ngay trên máy Windows hiện tại
 
 Cài Node.js từ 22.13 và chạy `npm ci` trong thư mục CineStar. Mở **CHAY-CINEVERSE.cmd** rồi truy cập http://localhost:5173. Giữ cửa sổ terminal mở trong khi dùng.
@@ -26,7 +32,7 @@ Có thể dùng `npm run launch` thay cho hai lệnh khởi tạo và chạy sau
 
 ## Email xác minh và thông báo
 
-Đã có đăng ký bằng mã email 6 số, thông báo đặt/hủy vé, sự cố theo suất chiếu, ưu đãi và lời chúc sinh nhật. Xem [hướng dẫn cấu hình Resend](docs/EMAIL.md). Chạy `npm run db:init` để áp dụng migration mới. Đăng ký mới yêu cầu cấu hình email; tài khoản cũ vẫn đăng nhập được và xác minh tại **Thẻ thành viên → Thông báo qua email**. Admin theo dõi tại **Thông báo email**. Chạy `npm run test:email` để kiểm tra mà không gửi mail thật.
+Hệ thống hỗ trợ đặt lại mật khẩu, đăng ký bằng mã email 6 số, thông báo đặt/hủy vé, sự cố theo suất chiếu, ưu đãi và lời chúc sinh nhật. Xem [hướng dẫn cấu hình Resend](docs/EMAIL.md). Chạy `npm run db:init` để áp dụng migration mới. Đăng ký mới yêu cầu cấu hình email; tài khoản cũ vẫn đăng nhập được và xác minh tại **Thẻ thành viên → Thông báo qua email**. Admin theo dõi tại **Thông báo email**. Chạy `npm run test:email` để kiểm tra mà không gửi mail thật.
 
 ## Tài khoản demo có sẵn
 
@@ -42,9 +48,9 @@ Trong cửa sổ đăng nhập có nút điền sẵn ba tài khoản. Đăng k�
 
 Khách hàng mở menu tên tài khoản → **Thẻ thành viên** để xem mã thẻ, hạng, điểm khả dụng, lịch sử điểm, ưu đãi sinh nhật và ví quà. Admin quản lý tại **Tài khoản** và **Quà thành viên**. Nhân viên cũng có mục **Quà thành viên** để tra mã/tên/email khách, đối chiếu và xác nhận giao quà hoặc combo. Mã chỉ được dùng một lần; hệ thống lưu người và thời điểm giao quà. Vé thưởng vẫn dùng ở bước đặt vé của khách.
 
-- Mỗi 10.000đ thực trả tích 1 điểm khi nhân viên soát vé; làm tròn xuống theo đơn. Thanh toán chưa soát vé chưa cộng điểm.
+- Mỗi 10.000đ thực trả tích 1 điểm, làm tròn xuống theo đơn. Hệ thống cộng điểm một lần khi soát đủ ghế hoặc khi kết thúc suất nếu chỉ một phần nhóm đã vào.
 - 1 điểm giảm 1.000đ, tối đa 30% giá trị đơn. Hạng Bạc/Vàng/Kim cương lần lượt cần 100/300/1.000 điểm đã tích lũy; tiêu điểm không giảm hạng.
-- Đổi 50 điểm lấy quà lưu niệm, 80 điểm lấy combo bắp và nước, 120 điểm lấy vé thưởng miễn phí một ghế. Quà/combo có mã nhận tại quầy và admin xác nhận giao một lần; vé thưởng chọn ở bước thanh toán, không bao gồm combo.
+- Đổi 50 điểm lấy quà lưu niệm, 80 điểm lấy combo bắp và nước, 120 điểm lấy vé thưởng miễn phí một ghế. Quà/combo có mã nhận tại quầy và nhân viên có quyền giao hàng hoặc admin xác nhận giao một lần. vé thưởng chọn ở bước thanh toán, không bao gồm combo.
 - Ngày sinh bắt buộc khi đăng ký. Tài khoản cũ được bổ sung một lần; nhân viên/admin được sửa sau đó. Nhân viên dùng mục **Khách hàng**, chỉ được sửa ngày sinh của khách và phải nhập lý do. Ngày phải có thật và không ở tương lai.
 - Trong 10 ngày trước đến 10 ngày sau sinh nhật (tính cả hai đầu, theo giờ Việt Nam), website hiện thông báo giảm 20% một đơn mỗi kỳ sinh nhật. Sinh ngày 29/2 được tính ngày 28/2 trong năm không nhuận.
 - Mỗi đơn dùng một loại ưu đãi: mã khuyến mãi, điểm, sinh nhật hoặc vé thưởng. Hủy vé hợp lệ hoàn điểm đã dùng và mở lại quyền dùng ưu đãi/vé thưởng; không hoàn điểm đổi quà khi hủy vé thưởng.

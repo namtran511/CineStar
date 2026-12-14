@@ -1,3 +1,4 @@
+import { demand } from "@/lib/server/auth";
 import {requireUser} from "@/lib/server/auth";
 import {getDb} from "@/lib/server/db";
 import {api,HttpError,jsonBody,stringField} from "@/lib/server/http";
@@ -9,8 +10,9 @@ export const GET = api(async request => {
     const user = await authorized(request);
     const db = await getDb();
     const admin = user.role === "admin";
+    demand(user,"sales","shift","finance");
     const [cash, shifts, blocks, claims, interrupted] = await db.batch([
-        db.prepare(`SELECT COUNT(*) orders,coalesce(SUM(total),0) expected FROM bookings WHERE ${openCash}`).bind(user.id),
+        db.prepare(`SELECT orders,expected,moves FROM drawer WHERE id=?`).bind(user.id),
         db.prepare(`SELECT c.*,u.name FROM cash_closures c JOIN users u ON u.id=c.seller_id
           WHERE (?=1 OR c.seller_id=?) ORDER BY closed_at DESC LIMIT 30`).bind(+admin,user.id),
         db.prepare("SELECT * FROM room_blocks ORDER BY created_at DESC"),
@@ -20,17 +22,20 @@ export const GET = api(async request => {
           JOIN metadata d ON d.key='cancelled-showtime:'||s.id
           WHERE ?=1 AND b.status IN ('paid','pending','checked_in') GROUP BY s.id`).bind(+admin)
     ]);
-    return Response.json({cash:cash.results[0],shifts:shifts.results,blocks:blocks.results,claims:claims.results,interrupted:interrupted.results});
+    return Response.json({selling:!!await db.prepare("SELECT 1 FROM selling WHERE worker=?").bind(user.id).first(),cash:cash.results[0],shifts:shifts.results,blocks:blocks.results,claims:claims.results,interrupted:interrupted.results});
 });
 
 export const POST = api(async request => {
     const user = await authorized(request);
     const db = await getDb();
     const body = await jsonBody(request);
+    if(body.action==="close") demand(user,"sales","finance","shift"); else demand(user,["deliver","preparing","ready"].includes(body.action)?"food":"sales");
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
     let result;
-    if(body.action==="deliver") {
+    if(["preparing","ready"].includes(body.action)){
+        result=await db.prepare("UPDATE bookings SET food_state=? WHERE id=? AND delivered_at IS NULL AND json_array_length(combos)>0 AND food_state=?").bind(body.action,stringField(body.id,"Đơn",1,100),body.action==="ready"?"preparing":"waiting").run();
+    } else if(body.action==="deliver") {
         result=await db.prepare(`UPDATE bookings SET delivered_at=?,delivered_by=? WHERE id=?
           AND status IN ('paid','checked_in') AND json_array_length(combos)>0 AND delivered_at IS NULL
           AND NOT EXISTS(SELECT 1 FROM metadata WHERE key='cancelled-showtime:'||showtime_id)`)
@@ -42,8 +47,7 @@ export const POST = api(async request => {
         // Recheck the exact open total inside the same transaction that marks its orders.
         [result]=await db.batch([
             db.prepare(`INSERT INTO cash_closures(id,seller_id,expected,counted,orders,note,closed_at)
-              SELECT ?,?,SUM(total),?,COUNT(*),?,? FROM bookings WHERE ${openCash}
-              HAVING COUNT(*)>0 AND SUM(total)=? AND COUNT(*)=?`)
+              SELECT ?,?,expected,?,orders,?,? FROM drawer WHERE id=? AND orders+moves>0 AND expected=? AND orders=?`)
               .bind(id,user.id,body.counted,note,now,user.id,body.expected,body.orders),
             db.prepare(`UPDATE bookings SET shift_id=? WHERE ${openCash} AND EXISTS(SELECT 1 FROM cash_closures WHERE id=?)`).bind(id,user.id,id)
         ]);

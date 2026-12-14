@@ -24,7 +24,7 @@ export const POST = api(async request => {
     if(body.action==='resolve'){
         const actor=await requireUser(request,['admin']);
         const result=await (await getDb()).prepare(`INSERT OR IGNORE INTO payment_resolutions(transaction_id,actor,note,resolved_at)
-          SELECT transaction_id,?,?,? FROM payment_events WHERE transaction_id=? AND outcome NOT IN ('paid','outgoing')`)
+          SELECT transaction_id,?,?,? FROM payment_events WHERE transaction_id=? AND outcome NOT IN ('paid','outgoing','exchange_paid','exchange_received')`)
           .bind(actor.id,stringField(body.reason,'Kết quả và chứng từ',10,500),new Date().toISOString(),stringField(body.id,'Giao dịch',1,100)).run();
         if(!result.meta.changes) throw new HttpError(409,'Giao dịch không còn cần xử lý.');
         return Response.json({success:true});

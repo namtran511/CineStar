@@ -90,7 +90,7 @@ export function useSeatHold(showtimeId, paused = false) {
         };
     }, [showtimeId, reload]);
 
-    const toggleSeat = useCallback(async seat => {
+    const toggleSeat = useCallback(async (seat,other) => {
         const context = contextRef.current;
         if (!context?.active || context.id !== showtimeId || context.pending || pausedRef.current) return;
         const selected = context.seats.includes(seat);
@@ -98,7 +98,7 @@ export function useSeatHold(showtimeId, paused = false) {
             setState(previous => ({ ...previous, error: "Mỗi đơn được chọn tối đa 8 ghế." }));
             return;
         }
-        const seats = selected ? context.seats.filter(item => item !== seat) : [...context.seats, seat];
+        const seats = selected ? context.seats.filter(item => item !== seat && item!==other) : [...context.seats, seat,...(other?[other]:[])];
         context.pending = true;
         context.revision++;
         setState(previous => ({ ...previous, pending: true, error: "" }));

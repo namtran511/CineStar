@@ -40,13 +40,13 @@ export default function Operations({admin,data,onChanged,resume}){
         {info.interrupted.map(s=><div key={s.id} className="mg-alert ops-line"><span>{s.title} · {s.name} · {when(s.start_time)} · Còn {s.remaining} đơn trên suất đã đóng</span><button className="mg-secondary" onClick={()=>resume({id:s.id,startTime:s.start_time})}>Tiếp tục hủy</button></div>)}
         <div className="ops-grid">
           <section className="mg-card"><h2><Banknote/> Chốt ca của tôi</h2>
-            <p>Tiền mặt đã thu từ lần chốt trước, gồm cả vé hủy được bồi hoàn bằng vé khác.</p>
+            <p>Quỹ dự kiến gồm đầu ca, bán tiền mặt và thu bổ sung, trừ hoàn tiền, chi và nộp bớt. Không tính chuyển khoản.</p>
             <div className="ops-balance"><small>{cash.orders} đơn tiền mặt</small><strong>{money(cash.expected)}</strong></div>
             <form onSubmit={submit({action:"close",...cash,counted:Number(count)})}>
               <label>Số tiền thực đếm (đ)<input type="number" min="0" required placeholder="0" value={count} onChange={e=>setCount(e.target.value)}/></label>
               {count!==""&&<span>Chênh lệch <b>{money(Number(count)-cash.expected)}</b></span>}
               <label>Ghi chú bàn giao<input name="reason" maxLength={300} placeholder="Giải thích nếu có chênh lệch" required={Number(count)!==cash.expected}/></label>
-              <button className="mg-primary" disabled={!cash.orders||busy}>Xác nhận chốt ca</button>
+              <button className="mg-primary" disabled={(!cash.orders&&!cash.moves)||busy}>Xác nhận chốt ca</button>
             </form>
           </section>
           <section className="mg-card"><h2><Armchair/> Bảo trì phòng và ghế</h2>
