@@ -5,7 +5,7 @@
 .mg-app button:disabled, .mg-overlay button:disabled { cursor:not-allowed; opacity:.4; }
 .mg-app button:focus-visible, .mg-overlay button:focus-visible, .mg-app input:focus-visible, .mg-overlay input:focus-visible, .mg-app select:focus-visible, .mg-overlay select:focus-visible, .mg-overlay textarea:focus-visible { outline:2px solid #ff674d; outline-offset:3px; }
 .mg-app h1, .mg-app h2, .mg-app h3, .mg-app p, .mg-overlay h2, .mg-overlay h3, .mg-overlay p { margin:0; }
-.mg-sidebar { width:238px; height:100dvh; position:fixed; top:0; left:0; border-right:1px solid #21232a; background:#101116; padding:30px 18px 0; display:flex; flex-direction:column; z-index:30; }
+.mg-sidebar { width:238px; height:100dvh; overflow-y:auto; overscroll-behavior-y:contain; scrollbar-width:thin; scrollbar-color:#646978 #101116; position:fixed; top:0; left:0; border-right:1px solid #21232a; background:#101116; padding:30px 18px 0; display:flex; flex-direction:column; z-index:30; }
 .mg-brand { display:flex; align-items:center; padding:0 11px; margin-bottom:35px; background:none; border:0; color:#f8f8fa; font-size:22px!important; letter-spacing:-1px; font-weight:800; white-space:nowrap; }
 .mg-brand>span:not(.mg-brand-icon) { color:#ff674d; }
 .mg-brand b { margin-left:2px; color:#ff674d; }
