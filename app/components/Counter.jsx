@@ -1,8 +1,9 @@
 "use client";
+import {DayCheck} from "./CounterGuide";
 import { useState } from "react";
 import { can, duties } from "@/lib/duties";
 import { Form, when, money } from "./Work";
-export default function Counter({ info: i, user: u, data, save }) {
+export default function Counter({ tab,day,info: i, user: u, data, save }) {
   const [combo, setCombo] = useState(""),
     [qty, setQty] = useState(1);
   const item = data.combos.find((c) => c.id === combo);
@@ -10,27 +11,12 @@ export default function Counter({ info: i, user: u, data, save }) {
   const alerts = i.lots.filter((x) => x.days <= 7);
   return (
     <>
-      <div className="counter-alerts" role="status">
-        {i.stock.some((x) => x.available <= x.minimum) && (
-          <strong>
-            {i.stock.filter((x) => x.available <= x.minimum).length} nguyên liệu chạm mức cần nhập
-          </strong>
-        )}
-        {alerts.length > 0 && <strong>{alerts.length} lô hết hạn hoặc còn tối đa 7 ngày</strong>}
-        {i.refunds.some((x) => ["requested", "due", "reconcile", "failed"].includes(x.state)) && (
-          <strong>
-            {i.refunds.filter((x) => ["requested", "due", "reconcile", "failed"].includes(x.state)).length} hồ
-            sơ hoàn cần xử lý
-          </strong>
-        )}
-        {i.discrepancies.length > 0 && <strong>{i.discrepancies.length} ca lệch quỹ chưa xác nhận</strong>}
-      </div>
-      {can(u, "sales") && (
-        <details>
+      {tab==="cash"&&can(u, "sales") && (
+        <details id="cg-food">
           <summary>Bán bắp nước riêng · {i.selling ? "Đang mở quỹ" : "Chưa mở quỹ"}</summary>
           {!i.selling ? (
             <p>
-              Vào Lịch làm việc & bàn giao, chọn Đầu ca và ca bán vé hiện tại để mở quỹ trước khi thu tiền.
+              Vào Hôm nay để mở quỹ khi ca bán vé bắt đầu.
             </p>
           ) : (
             <Form
@@ -70,7 +56,7 @@ export default function Counter({ info: i, user: u, data, save }) {
           ))}
         </details>
       )}
-      <details>
+      {tab==="shift"&&<details open id="cg-handover">
         <summary>Chấm công & biên bản bàn giao</summary>
         <p>Ca bán vé tự chấm công khi mở và chốt quỹ. Ca khác chấm công tại đây.</p>
         {i.roster
@@ -82,18 +68,6 @@ export default function Counter({ info: i, user: u, data, save }) {
               save={save("clockIn", () => ({ target: x.id }))}
             />
           ))}
-        {i.hours.map((h) => (
-          <div key={h.plan}>
-            <p>
-              {h.name} · {duties[h.duty]} · {when(h.arrival)} → {h.departure ? when(h.departure) : "Đang làm"}
-              {Date.parse(h.arrival) - Date.parse(h.start) > 60000 && " · Đến muộn"}
-              {h.departure && h.departure < h.finish && " · Về sớm"}
-            </p>
-            {h.worker === u.id && !h.departure && h.duty !== "sales" && (
-              <Form title="Kết thúc ca" save={save("clockOut", () => ({ target: h.plan }))} />
-            )}
-          </div>
-        ))}
         {i.lastClose.map(
           (c) =>
             !i.handovers.some((h) => h.closure === c.id) && (
@@ -103,8 +77,11 @@ export default function Counter({ info: i, user: u, data, save }) {
                 save={save("handover", (v) => ({ ...v, target: c.id }))}
               >
                 <label>
-                  Email người nhận
-                  <input name="email" type="email" required />
+                  Người nhận quỹ
+                  <select name="recipient" required defaultValue="">
+                    <option value="">Chọn người nhận</option>
+                    {i.guide.recipients.map(r=><option value={r.id} key={r.id}>{r.name} · {r.nextStart?"Ca bán vé "+when(r.nextStart):r.role==="admin"?"Quản trị viên":"Nhân viên"} · {r.id.slice(-5)}</option>)}
+                  </select>
                 </label>
                 <label>
                   Ghi chú
@@ -124,8 +101,20 @@ export default function Counter({ info: i, user: u, data, save }) {
             )}
           </div>
         ))}
-      </details>
-      {can(u, "stock") && (
+        {i.hours.map((h) => (
+          <div key={h.plan}>
+            <p>
+              {h.name} · {duties[h.duty]} · {when(h.arrival)} → {h.departure ? when(h.departure) : "Đang làm"}
+              {Date.parse(h.arrival) - Date.parse(h.start) > 60000 && " · Đến muộn"}
+              {h.departure && h.departure < h.finish && " · Về sớm"}
+            </p>
+            {h.worker === u.id && !h.departure && h.duty !== "sales" && (
+              <Form title="Kết thúc ca" save={save("clockOut", () => ({ target: h.plan }))} />
+            )}
+          </div>
+        ))}
+      </details>}
+      {tab==="stock"&&can(u, "stock") && (
         <details>
           <summary>Nhà cung cấp & lô nguyên liệu · {alerts.length} lô cần kiểm tra</summary>
           <p>
@@ -208,25 +197,14 @@ export default function Counter({ info: i, user: u, data, save }) {
           ))}
         </details>
       )}
-      {can(u, "finance") && (
-        <details>
-          <summary>Khóa sổ cuối ngày</summary>
+      {["finance","reports"].includes(tab)&&can(u, "finance") && (
+        <details open id="cg-day">
+          <summary>{tab==="finance"?"Khóa sổ cuối ngày":"Lịch sử khóa sổ"}</summary>
           <p>
             Chỉ khóa ngày đã qua theo giờ Việt Nam. Chốt quỹ, duyệt chi, xử lý lệch quỹ và đối soát chuyển
             khoản trước. Bản chốt lưu nguyên số liệu tại thời điểm khóa.
           </p>
-          {u.role === "admin" && (
-            <Form title="Khóa ngày và ngừng nhận phiếu chi ghi lùi ngày" save={save("closeDay")}>
-              <label>
-                Ngày
-                <input type="date" name="target" required />
-              </label>
-              <label>
-                Biên bản
-                <input name="reason" maxLength={100} required />
-              </label>
-            </Form>
-          )}
+          {tab==="finance"&&u.role==="admin"&&<DayCheck key={day} day={day} info={i} save={save}/>}
           {i.days.map((x) => {
             const d = JSON.parse(x.summary);
             return (
@@ -240,8 +218,8 @@ export default function Counter({ info: i, user: u, data, save }) {
           })}
         </details>
       )}
-      {can(u, "shift") && (
-        <details>
+      {tab==="reports"&&can(u, "shift") && (
+        <details open>
           <summary>Hiệu suất trong 30 ngày</summary>
           {i.performance.map((x, n) => (
             <p key={n}>

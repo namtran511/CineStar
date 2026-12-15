@@ -3,7 +3,9 @@ import { useEffect, useState, useRef } from "react";
 import { can, duties } from "@/lib/duties";
 import { preview } from "@/lib/schedule";
 import { quote } from "@/lib/pricing";
-import { operation } from "./Operations";
+import {GuideNav,Guide} from "./CounterGuide";
+import {localDay} from "@/lib/roster";
+import Operations,{ operation } from "./Operations";
 import "./work.css";
 import Counter from "./Counter";
 import WeekRoster from "./WeekRoster";
@@ -89,24 +91,43 @@ export const states = {
   reconcile: "Cần đối soát",
   rejected: "Đã từ chối",
 };
-export default function Work({ user, data, refresh }) {
+export default function Work({ user, data, refresh,navigate,resume }) {
+  const [tab,pick]=useState("today"),[now,tick]=useState(Date.now),[rev,bump]=useState(0);
+  const root=useRef(null),offset=useRef(0);
+  function go(key,anchor){
+    pick(key);
+    requestAnimationFrame(()=>{
+      const node=root.current?.querySelector("#cg-"+anchor);
+      if(node?.tagName==="DETAILS")node.open=true;
+      (node||root.current)?.scrollIntoView({block:"start"});
+    });
+  }
+  useEffect(()=>{
+    const clock=setInterval(()=>tick(Date.now()+offset.current),10000);
+    const reload=()=>{if(!document.hidden)bump(x=>x+1)};
+    const timer=setInterval(reload,60000);
+    document.addEventListener("visibilitychange",reload);
+    return ()=>{clearInterval(timer);clearInterval(clock);document.removeEventListener("visibilitychange",reload)};
+  },[]);
+  const currentDay=localDay(now);
   const [info, set] = useState(null),
     [err, report] = useState("");
   useEffect(() => {
     let live = true;
     work()
       .then((x) => {
-        if (live) set(x);
+        if (live){offset.current=x.serverNow-Date.now();tick(x.serverNow);set(x);report("")}
       })
       .catch((e) => report(e.message));
     return () => {
       live = false;
     };
-  }, [user, data]);
+  }, [user, data,rev,currentDay]);
   if (!info) return <p role="status">{err || "Đang tải nghiệp vụ…"}</p>;
   async function send(payload) {
     const r = await work(payload);
     set(await work());
+    if(["accept","handover","clockIn","clockOut"].includes(payload.action))go("today");
     await refresh();
     return r;
   }
@@ -118,13 +139,16 @@ export default function Work({ user, data, refresh }) {
     manager = can(user, "shift"),
     admin = user.role === "admin";
   return (
-    <section className="work">
-      <h2>Điều hành rạp</h2>
-      <Counter info={info} user={user} data={data} save={save} />
-      <details>
-        <summary>Lịch làm việc & bàn giao</summary>
+    <div ref={root} className="cg">
+      <GuideNav tab={tab} user={user} go={go} reload={()=>bump(x=>x+1)}/>
+      {err&&<p role="alert">Chưa cập nhật được · {err}</p>}
+      <section className="work">
+      <Guide key={currentDay} tab={tab} now={now} info={info} user={user} save={save} go={go} navigate={navigate} data={data}/>
+      <Counter tab={tab} day={currentDay} info={info} user={user} data={data} save={save} />
+      {tab==="cash"&&info.discrepancies.length>0&&<details open id="cg-gaps">
+        <summary>Xác nhận lệch ca</summary>
         {info.discrepancies.map((x) => (
-          <Form
+          x.seller_id===user.id?<p key={x.id} className="cg-note">{when(x.closed_at)} · Lệch {money(x.counted-x.expected)} · Bạn đã chốt quỹ này. Cần một quản lý ca khác xác nhận.</p>:<Form
             key={x.id}
             title={
               x.name +
@@ -140,6 +164,8 @@ export default function Work({ user, data, refresh }) {
             {reason}
           </Form>
         ))}
+      </details>}
+      {tab==="shift"&&<details open id="cg-roster"><summary>Lịch làm việc</summary>
         {manager && (
           <Form title="Phân ca theo giờ Việt Nam" save={save("plan", (v) => ({ ...v, days: +v.days }))}>
             <Field name="target" label="Nhân viên" options={options(info.staff)} />
@@ -183,13 +209,15 @@ export default function Work({ user, data, refresh }) {
             </div>
           )}
         </WeekRoster>
+      </details>}
+      {tab==="cash"&&can(user,"sales")&&<details open id="cg-drawer"><summary>Thu, nộp và mở quỹ</summary>
         {can(user, "sales") && (
           <>
             <Form title="Biến động quỹ tiền mặt" save={save("drawer", (v) => ({ ...v, amount: +v.amount }))}>
               <Field
                 name="kind"
                 label="Loại"
-                options={{ opening: "Đầu ca", extra: "Thu bổ sung", deposit: "Nộp bớt" }}
+                options={info.till.some(x=>x.kind==="opening")?{extra:"Thu bổ sung", deposit:"Nộp bớt"}:{opening:"Đầu ca",extra:"Thu bổ sung",deposit:"Nộp bớt"}}
               />
               <Field
                 name="target"
@@ -214,8 +242,8 @@ export default function Work({ user, data, refresh }) {
             ))}
           </>
         )}
-      </details>
-      {admin && (
+      </details>}
+      {tab==="settings"&&admin && (
         <>
           <details>
             <summary>Quyền nhân viên</summary>
@@ -286,8 +314,8 @@ export default function Work({ user, data, refresh }) {
           <Schedule data={data} save={save} batches={info.batches} />
         </>
       )}
-      {can(user, "stock") && (
-        <details>
+      {tab==="stock"&&can(user, "stock") && (
+        <details open id="cg-stock">
           <summary>Kho & công thức</summary>
           {info.stock.map((x) => (
             <p key={x.id}>
@@ -342,8 +370,8 @@ export default function Work({ user, data, refresh }) {
           ))}
         </details>
       )}
-      {can(user, "approve", "finance") && (
-        <details>
+      {tab==="finance"&&can(user, "approve", "finance") && (
+        <details open id="cg-expense">
           <summary>Chi phí & hoàn tiền</summary>
           {can(user, "finance") && (
             <Form title="Lập phiếu chi" save={save("expense", (v) => ({ ...v, amount: +v.amount }))}>
@@ -445,6 +473,8 @@ export default function Work({ user, data, refresh }) {
         </details>
       )}
     </section>
+    {can(user,"sales","shift","finance")&&<Operations tab={tab} admin={admin} data={data} snapshot={info.serverNow} onChanged={async action=>{set(await work());if(action==="close")go("today");await refresh()}} resume={resume}/>}
+    </div>
   );
 }
 function Tariff({ data, save }) {

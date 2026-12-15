@@ -9,7 +9,8 @@ import { paymentConfiguration, paymentInstructions, expirePendingPayments } from
 import { preview } from "@/lib/schedule";
 import { getCatalog } from "@/lib/server/catalog";
 import { hashToken } from "@/lib/server/password";
-import { weekOf, midnightOf } from "@/lib/roster";
+import { guideInfo, dayChecks } from "@/lib/server/counter-guide";
+import { localDay, weekOf, midnightOf } from "@/lib/roster";
 import { counterInfo, counterSteps } from "@/lib/server/counter";
 import { z } from "zod";
 
@@ -65,6 +66,12 @@ export const GET = api(async (request) => {
         .bind(...args)
         .all()
     ).results;
+  if (params.has("checkDay")) {
+    demand(user);
+    const day=params.get("checkDay");
+    check(z.string().date().safeParse(day) && day < localDay(),"Chỉ kiểm tra ngày đã qua theo giờ Việt Nam.");
+    return Response.json({problems:await dayChecks(db,day)});
+  }
   await expirePendingPayments(db);
   const policy = await read(db, "policy");
   const id = params.get("booking");
@@ -120,6 +127,7 @@ export const GET = api(async (request) => {
   }
   return Response.json({
     serverNow: Date.now(),
+    guide: await guideInfo(user,list),
     ...(await counterInfo(user, list)),
     policy,
     staff: manager
@@ -185,6 +193,18 @@ export const POST = api(async (request) => {
     return Response.json({ ok: true, recovered: true });
   }
   const admin = () => demand(u);
+  if (a==="closeDay") {
+    admin();
+    check(z.string().date().safeParse(t) && t<localDay(),"Chỉ khóa được ngày đã qua theo giờ Việt Nam.");
+    const issues=await dayChecks(db,t);
+    check(!issues.length,issues.join(" "));
+  }
+  if (a==="handover") {
+    demand(u,"sales");
+    const recipient=await q("SELECT id,email FROM users WHERE "+(b.recipient?"id=?":"email=?")+" AND deleted_at IS NULL AND role IN ('admin','staff')",b.recipient?str(b.recipient):str(b.email).toLowerCase()).first();
+    check(recipient && recipient.id!==u.id,"Chọn nhân viên hoặc quản trị viên khác đang hoạt động.");
+    b.email=recipient.email;
+  }
   const reason = stringField(b.reason || "", "Lý do", 0, 300);
   await expirePendingPayments(db);
   const policy = await read(db, "policy");
@@ -430,6 +450,7 @@ export const POST = api(async (request) => {
       break;
     case "sign":
       demand(u, "shift");
+      check(!(await q("SELECT 1 FROM cash_closures WHERE id=? AND seller_id=?",t,u.id).first()),"Bạn không thể tự duyệt lệch quỹ. Cần quản lý ca khác xác nhận.");
       check(reason.length >= 3);
       steps = [
         q(
