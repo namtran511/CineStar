@@ -22,7 +22,8 @@ export const GET = api(async request => {
           JOIN metadata d ON d.key='cancelled-showtime:'||s.id
           WHERE ?=1 AND b.status IN ('paid','pending','checked_in') GROUP BY s.id`).bind(+admin)
     ]);
-    return Response.json({selling:!!await db.prepare("SELECT 1 FROM selling WHERE worker=?").bind(user.id).first(),cash:cash.results[0],shifts:shifts.results,blocks:blocks.results,claims:claims.results,interrupted:interrupted.results});
+    const opening=await db.prepare("SELECT r.finish FROM till t JOIN roster r ON r.id=t.plan WHERE t.worker=? AND t.kind='opening' AND t.closure IS NULL").bind(user.id).first();
+    return Response.json({serverNow:Date.now(),shiftEnd:opening?.finish,selling:!!await db.prepare("SELECT 1 FROM selling WHERE worker=?").bind(user.id).first(),cash:cash.results[0],shifts:shifts.results,blocks:blocks.results,claims:claims.results,interrupted:interrupted.results});
 });
 
 export const POST = api(async request => {
