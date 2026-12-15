@@ -12,5 +12,5 @@ export const POST = api(async (request) => {
     if (!row || !accountAllowed(getEnv(), row.id) || !await verifyPassword(password, row.password_hash))
         throw new HttpError(401, "Email hoặc mật khẩu không đúng.");
     const { id, name, role } = row;
-    return loginResponse(request, { id, name, email: row.email, role, birthDate: row.birth_date || null });
+    return loginResponse(request, { id, name, email: row.email, role, birthDate: row.birth_date || null },row.password_hash);
 });

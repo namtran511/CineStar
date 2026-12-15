@@ -1,3 +1,4 @@
+import { openQaCashier, cashierCleanup } from "./qa-cashier.mjs";
 import assert from "node:assert/strict";
 import { createQaCustomer } from './qa-customer.mjs';
 import { randomUUID } from "node:crypto";
@@ -61,7 +62,7 @@ async function book(show, user, holdToken, seats) {
 
 try {
   const admin = await login("admin@cineverse.vn");
-  const staff = { cookie: await login("staff@cineverse.vn") };
+  const staff = { cookie: await openQaCashier(call, admin, fixture) };
   const own = await register("own"), other = await register("other");
   const catalog = (await call("/api/bootstrap")).body;
   const { id: _id, rating: _rating, reviewCount: _count, ...template } = catalog.movies.find(movie => movie.status === "now");
@@ -153,6 +154,7 @@ try {
     `DELETE FROM membership_transactions WHERE booking_id IN (${ids(fixture.bookings)})`,
     `DELETE FROM booked_seats WHERE booking_id IN (${ids(fixture.bookings)})`,
     `DELETE FROM bookings WHERE id IN (${ids(fixture.bookings)})`,
+    cashierCleanup(ids(fixture.users)),
     `DELETE FROM sessions WHERE user_id IN (${ids(fixture.users)})`,
     `DELETE FROM users WHERE id IN (${ids(fixture.users)})`,
     `DELETE FROM showtimes WHERE id IN (${ids(fixture.showtimes)})`,

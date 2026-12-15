@@ -13,11 +13,23 @@ async function seatRequest(showtimeId, token, options) {
     return body;
 }
 
-function release(context) {
-    return fetch(`/api/showtimes/${encodeURIComponent(context.id)}/seats`, {
-        method: "DELETE", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ holdToken: context.token }), keepalive: true,
-    }).catch(() => {});
+async function release(context) {
+    if (!context.touched) return;
+    // Only this screen owns the token. Retrying its DELETE cannot cancel
+    // a newer hold. Never replay a booking or payment on a network error.
+    const url = `/api/showtimes/${encodeURIComponent(context.id)}/seats`;
+    const body = JSON.stringify({ holdToken: context.token });
+    for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+            const response = await fetch(url, {
+                method: "DELETE", headers: { "Content-Type": "application/json" },
+                body, keepalive: true,
+            });
+            if (response.status < 500) return;
+        } catch {
+            // The database deadline still applies if the browser goes offline.
+        }
+    }
 }
 
 // Each show selection gets its own token, so a late release from an old screen
@@ -62,7 +74,7 @@ export function useSeatHold(showtimeId, paused = false) {
     useEffect(() => {
         setState({ ...empty, loading: Boolean(showtimeId) });
         if (!showtimeId) { contextRef.current = null; return; }
-        const context = { id: showtimeId, token: crypto.randomUUID(), active: true, revision: 0, seats: [], expiresAt: null, offset: 0, pending: false, reading: false, mutation: null };
+        const context = { id: showtimeId, token: crypto.randomUUID(), active: true, revision: 0, seats: [], expiresAt: null, offset: 0, touched: false, pending: false, reading: false, mutation: null };
         contextRef.current = context;
         void reload();
         const poll = window.setInterval(() => void reload(), 1000);
@@ -76,7 +88,11 @@ export function useSeatHold(showtimeId, paused = false) {
                 void reload();
             }
         }, 250);
-        const onPageHide = () => { void release(context); };
+        const onPageHide = () => {
+            void release(context);
+            // A mutation already accepted by the server may finish after DELETE.
+            if (context.mutation) void context.mutation.finally(() => release(context));
+        };
         window.addEventListener("pagehide", onPageHide);
         return () => {
             context.active = false;
@@ -84,21 +100,20 @@ export function useSeatHold(showtimeId, paused = false) {
             window.clearInterval(poll);
             window.clearInterval(tick);
             window.removeEventListener("pagehide", onPageHide);
-            void release(context);
-            // A mutation already accepted by the server may finish after DELETE.
-            if (context.mutation) void context.mutation.finally(() => release(context));
+            onPageHide();
         };
     }, [showtimeId, reload]);
 
-    const toggleSeat = useCallback(async seat => {
+    const toggleSeat = useCallback(async (seat,other) => {
         const context = contextRef.current;
         if (!context?.active || context.id !== showtimeId || context.pending || pausedRef.current) return;
         const selected = context.seats.includes(seat);
-        if (!selected && context.seats.length >= 8) {
+        if (!selected && context.seats.length + (other ? 2 : 1) > 8) {
             setState(previous => ({ ...previous, error: "Mỗi đơn được chọn tối đa 8 ghế." }));
             return;
         }
-        const seats = selected ? context.seats.filter(item => item !== seat) : [...context.seats, seat];
+        const seats = selected ? context.seats.filter(item => item !== seat && item!==other) : [...context.seats, seat,...(other?[other]:[])];
+        context.touched = true;
         context.pending = true;
         context.revision++;
         setState(previous => ({ ...previous, pending: true, error: "" }));

@@ -1,3 +1,4 @@
+import { openQaCashier, cashierCleanup } from "./qa-cashier.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -41,7 +42,7 @@ try {
     const bootstrap=await call("/api/bootstrap");
     check(bootstrap.body.payment?.mode === "sepay" && bootstrap.body.payment.configured,"local server is configured for real SePay workflow");
     check(!JSON.stringify(bootstrap.body).includes(secret),"bootstrap does not expose the signing secret");
-    const admin=await login("admin@cineverse.vn"),staff=await login("staff@cineverse.vn");
+    const admin=await login("admin@cineverse.vn"),staff=await openQaCashier(call, admin, fixture);
     async function customer(label) {
         const response=await createQaCustomer(base,{name:`SePay QA ${label}`,email:`sepay-${label}-${stamp}@cineverse.test`,password:"SePayQa@123",birthDate:"2000-01-15"});
         fixture.users.push(response.body.user.id);return response;
@@ -110,9 +111,19 @@ try {
     const late=search.body.events.find(row=>row.outcome==="late_payment");
     check(late && search.body.events.every(row=>row.code===pending.code),"filter payment ledger by order");
     const resolution={action:"resolve",id:late.transaction_id,reason:"QA receipt reference for manual settlement"};
+    const unallocated = async () => (await call("/api/admin/analytics",{cookie:admin})).body.reconciliation["SePay đến trong kỳ chưa phân bổ"];
+    const outstanding = await unallocated();
     check((await call("/api/admin/payments",{method:"POST",cookie:staff,body:resolution})).status===403,"only admin can reconcile");
     check((await call("/api/admin/payments",{method:"POST",cookie:admin,body:resolution})).status===200,"admin records resolution");
     check((await call("/api/admin/payments",{method:"POST",cookie:admin,body:resolution})).status===409,"cannot record a second resolution");
+    check(outstanding - await unallocated() === pending.total,"resolution clears the late amount exactly once in the report");
+    const ledger = execute(`SELECT
+      (SELECT count(*) FROM audit_logs WHERE entity='payment_resolutions' AND entity_id=${quote(late.transaction_id)}) notes,
+      (SELECT count(*) FROM email_outbox WHERE kind='booking' AND source_id=${quote(pending.id)}) mail,
+      (SELECT count(*) FROM booked_seats WHERE booking_id=${quote(pending.id)}) seats,
+      (SELECT count(*) FROM allocations WHERE source=${quote(pending.id)} AND state!='released') stock,
+      (SELECT count(*) FROM membership_transactions WHERE booking_id=${quote(pending.id)} AND delta!=0) points`)[0];
+    check(ledger.notes===1 && ledger.mail===0 && ledger.seats===0 && ledger.stock===0 && ledger.points===0,"single audit trail without a ticket email, seat, stock or points after late payment");
     console.log(`PASS ${checks} local SePay API checks. No bank transfer or external email was sent.`);
 } finally {
     execute(`DELETE FROM payment_resolutions WHERE transaction_id IN (${ids(fixture.transactions)}); DELETE FROM payment_events WHERE transaction_id IN (${ids(fixture.transactions)});
@@ -123,5 +134,7 @@ try {
         DELETE FROM seat_hold_sessions WHERE showtime_id IN (${ids(fixture.showtimes)});
         DELETE FROM showtimes WHERE id IN (${ids(fixture.showtimes)});
         DELETE FROM rooms WHERE id IN (${ids(fixture.rooms)});
+        ${cashierCleanup(ids(fixture.users))}
+        DELETE FROM sessions WHERE user_id IN (${ids(fixture.users)});
         DELETE FROM users WHERE id IN (${ids(fixture.users)});`);
 }

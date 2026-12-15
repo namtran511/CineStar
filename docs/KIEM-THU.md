@@ -71,3 +71,17 @@ Các dữ liệu riêng tạo cho kiểm tra API đã được dọn theo ID c�
 **Giới hạn kiểm tra ban đầu:** lần kiểm tra đầu tiên chưa gọi Gemini thật vì chưa có API key. Trong các lần cập nhật sau đã kiểm tra kết nối Gemini thật, câu hỏi theo tâm trạng và ngữ cảnh hội thoại. Bộ `npm run test:ai` chạy độc lập với Google để kiểm tra tham chiếu dữ liệu và giới hạn hội thoại. Thanh toán chỉ mô phỏng theo phạm vi đồ án.
 
 Ảnh chụp local nằm trong thư mục `outputs/` và được loại khỏi Git/deployment. Bản dev đã khởi động lại sau khi hoàn tất các tệp để làm sạch trạng thái HMR; phản hồi trang chính hiện là HTTP 200.
+
+## Kiểm tra nghiệp vụ một rạp
+
+Xem NANG-CAP.md và NGHIEM-THU.md. Không dùng kết quả lịch sử phía trên để kết luận phiên bản đang chạy đã đạt.
+
+- Cài bằng npm ci với Node từ 22.13. Chạy npm run db:init hai lần trên D1 local trống. Chạy node scripts/test-upgrade.mjs để đưa dữ liệu giả lập vào 0013, nâng cấp và kiểm tra FK, quyền vào rạp, ca qua ngày, quỹ và mốc 15 phút.
+- Server demo cổng 5173 không khai báo khóa thật. Chạy tuần tự npm run test:smoke, test:checkin, test:seat-holds, test:reviews, test:membership, test:ai, test:email, test:email-api, test:sepay, test:analytics, test:audit, test:operations với tiền tố npm run cho từng lệnh. Một số script gọi Wrangler để tạo, cập nhật và dọn dữ liệu local. Không chạy hai server dùng chung D1 local. Không gọi Gemini thật. Bộ email mô phỏng fetch. Bộ email-api cần tắt cấu hình gửi.
+- Chỉ trên bản demo bỏ được, chạy CINESTAR_DISPOSABLE_DB=yes node scripts/test-work.mjs. Bộ này để lại phiếu và lịch sử QA, bật tạm chính sách rồi tắt, thay đổi cấu hình giá và tạo tài khoản thử. Dùng máy thử tách biệt. Nếu ngắt giữa chừng kiểm tra lại cấu hình trước khi tiếp tục. Không chạy trên dữ liệu của rạp.
+- Với test:sepay-api, dùng PAYMENT_MODE=sepay, ngân hàng và tài khoản thử, tên QA, bí mật HMAC ngẫu nhiên trong .dev.vars local. Khởi động lại server. Chạy npm run test:sepay-api. Xóa cấu hình thử và khởi động lại ở chế độ demo. Xem SEPAY.md trước khi thiết lập dịch vụ thật.
+- Đối chiếu tệp Excel, vé in và báo cáo trong cùng kỳ. Dùng npm run check, npm run lint, npm run build và npm run build:cloudflare. Không chạy deploy hoặc migrate remote trong quy trình thử.
+
+Bộ test-work còn kiểm tra giao quà khi hết hàng rồi nhập bù, hủy cả đợt phân ca nếu trùng một ngày và tách người chốt với người xác nhận lệch. Bộ test-upgrade kiểm tra dòng tiền cũ và ngày phiếu theo giờ Việt Nam. Khi chạy nhiều Worker local, cấp SITES_RUNTIME_ROOT và đường dẫn lưu D1 riêng cho từng tiến trình. Chỉ dùng tên tài khoản, số tài khoản và chữ ký giả lập trong test SePay.
+
+Tệp Excel có thêm trang Chung tu. Trong cùng kỳ không có giao dịch khác, đối chiếu từng dòng trên trang này với 9 chỉ tiêu và 5 khoản cần đối chiếu ở Tong quan. Tổng tiền hoàn gồm hồ sơ mới đã chi và hồ sơ cũ có nhật ký xác nhận. Kiểm tra riêng các khoản chưa phân bổ ở Thanh toán SePay.
